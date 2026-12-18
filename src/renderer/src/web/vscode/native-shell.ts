@@ -58,7 +58,7 @@ export function createVSCodeShellApi(): Partial<ShellApi> {
       const { useAppStore } = await import('@/store')
       const application = useAppStore
         .getState()
-        .settings.openInApplications?.find((entry) => entry.id === request.openInApplicationId)
+        .settings?.openInApplications?.find((entry) => entry.id === request.openInApplicationId)
       const editorId =
         request.builtInEditorId ?? (application?.command === 'code' ? 'vscode' : undefined)
       return requestVSCodeHost('openInEditor', { ...request, editorId })

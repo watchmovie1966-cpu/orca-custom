@@ -7,7 +7,7 @@ export function createVSCodeNotificationsApi(): NotificationsApi {
     getDesktopAwayState: async () => document.visibilityState !== 'visible' || !document.hasFocus(),
     dispatch: async (args) => {
       const { useAppStore } = await import('@/store')
-      const settings = useAppStore.getState().settings.notifications
+      const settings = useAppStore.getState().settings?.notifications
       if (!settings?.enabled) {
         return { delivered: false, reason: 'disabled' }
       }
@@ -74,7 +74,7 @@ export function createVSCodeNotificationsApi(): NotificationsApi {
     probeDelivery: async () => ({ state: 'unsupported', authoritative: false }),
     playSound: async () => {
       const { useAppStore } = await import('@/store')
-      const settings = useAppStore.getState().settings.notifications
+      const settings = useAppStore.getState().settings?.notifications
       if (!settings?.enabled || settings.customSoundId === 'none') {
         return { played: false, reason: 'missing-path' }
       }
