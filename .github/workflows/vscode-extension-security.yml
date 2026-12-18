@@ -32,6 +32,6 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - run: node --test src/packages/vscode-extension/security.test.cjs
+      - run: node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-extension/notification-targets.test.cjs
       - run: npm install --prefix src/packages/vscode-extension --ignore-scripts --no-save --package-lock=false parse5@7.3.0
       - run: node --test src/packages/vscode-extension/session-editor-state.test.cjs src/packages/vscode-extension/services/pdf.test.mjs

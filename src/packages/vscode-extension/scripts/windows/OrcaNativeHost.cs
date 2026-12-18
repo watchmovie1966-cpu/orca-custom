@@ -15,7 +15,6 @@ internal static class OrcaNativeHost
 {
     private static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = 40 * 1024 * 1024 };
     private static readonly ConcurrentQueue<string> Requests = new ConcurrentQueue<string>();
-    private static NotifyIcon Icon;
     private static volatile bool Ended;
     private static readonly StreamWriter Output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
 
@@ -38,7 +37,6 @@ internal static class OrcaNativeHost
             timer.Start();
             Application.Run();
         }
-        if (Icon != null) Icon.Dispose();
     }
 
     private static void Handle(string line)
@@ -95,28 +93,22 @@ internal static class OrcaNativeHost
                     Clipboard.SetFileDropList(paths);
                     result = new { ok = true };
                     break;
-                case "notificationStatus": result = new { supported = true, platform = "win32", requested = true }; break;
+                case "configureNotifications": OrcaNotifications.Configure(value as Dictionary<string, object>); result = null; break;
+                case "notificationStatus": result = OrcaNotifications.Status(); break;
                 case "notify":
-                    var options = value as Dictionary<string, object>;
-                    string title = Convert.ToString(options["title"]);
-                    string body = Convert.ToString(options["body"]);
-                    if (title.Length > 63 || body.Length > 4000) throw new Exception("Notification is too long.");
-                    if (Icon == null) Icon = new NotifyIcon { Icon = SystemIcons.Information, Text = "Orca (VS Code)", Visible = true };
-                    Icon.ShowBalloonTip(5000, title, body, ToolTipIcon.Info);
-                    result = new { delivered = true };
+                    result = OrcaNotifications.Show(value as Dictionary<string, object>);
                     break;
                 case "dismissNotifications":
-                    if (Icon != null) { Icon.Dispose(); Icon = null; }
-                    result = new { dismissed = 1 };
+                    result = OrcaNotifications.Dismiss();
                     break;
                 case "playNotificationSound": SystemSounds.Asterisk.Play(); result = new { played = true }; break;
                 default: throw new Exception("Unknown native operation.");
             }
             Output.WriteLine(Json.Serialize(new { id = id, value = result }));
         }
-        catch (Exception)
+        catch (Exception error)
         {
-            Output.WriteLine(Json.Serialize(new { id = id, error = "Windows native operation failed. The clipboard may be busy; try again." }));
+            Output.WriteLine(Json.Serialize(new { id = id, error = "Windows native operation failed (" + error.HResult.ToString("X8") + ")." }));
         }
         Output.Flush();
     }

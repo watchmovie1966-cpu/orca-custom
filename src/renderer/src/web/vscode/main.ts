@@ -97,6 +97,8 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
       .then(async () => {
         const { installSessionEditorDrafts } = await import('./session-editor-drafts')
         installSessionEditorDrafts()
+        const { installVSCodeNotificationNavigation } = await import('./notification-navigation')
+        installVSCodeNotificationNavigation(vscode, channel, environment.id)
         const { installVSCodeResourceBridge } = await import('./resource-bridge')
         installVSCodeResourceBridge(vscode, channel, environment.id)
         const { subscribeWebRuntimeStatus } = await import('../runtime/client/web-runtime-session')

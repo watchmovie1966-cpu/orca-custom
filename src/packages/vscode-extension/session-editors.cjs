@@ -145,6 +145,21 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
     return ready
   }
   return {
+    revealNotification(target) {
+      const record = [...panels.values()].find(
+        ({ entry }) =>
+          entry.session.environmentId === getPairing()?.environmentId &&
+          entry.session.worktreeId === target.worktreeId &&
+          (target.sessionId
+            ? entry.session.sessionId === target.sessionId
+            : entry.session.tabId === target.tabId)
+      )
+      if (!record) {
+        return false
+      }
+      record.panel.reveal(record.panel.viewColumn ?? vscode.ViewColumn.Active)
+      return true
+    },
     attachMain(panel, channel) {
       main = { panel, channel }
       broadcast()

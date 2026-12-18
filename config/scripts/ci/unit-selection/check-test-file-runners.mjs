@@ -20,12 +20,13 @@ const NON_UNIT_TEST_RUNNERS = [
     name: 'VS Code extension security (Node)',
     include: [
       'src/packages/vscode-extension/security.test.cjs',
+      'src/packages/vscode-extension/notification-targets.test.cjs',
       'src/packages/vscode-extension/session-editor-state.test.cjs',
       'src/packages/vscode-extension/services/pdf.test.mjs'
     ],
     sources: ['.github/workflows/vscode-extension-security.yml'],
     mirrors: [
-      'node --test src/packages/vscode-extension/security.test.cjs',
+      'node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-extension/notification-targets.test.cjs',
       'node --test src/packages/vscode-extension/session-editor-state.test.cjs src/packages/vscode-extension/services/pdf.test.mjs'
     ]
   },

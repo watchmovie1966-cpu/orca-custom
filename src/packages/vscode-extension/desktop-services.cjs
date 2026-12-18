@@ -2,7 +2,7 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const { cliPath, backendEnvironment, query } = require('./backend.cjs')
 
-function createDesktopServices(vscode, getPairing, companion) {
+function createDesktopServices(vscode, getPairing, notifications) {
   const logins = new Map()
   return {
     async request(method, value) {
@@ -16,21 +16,7 @@ function createDesktopServices(vscode, getPairing, companion) {
         case 'dismissNotifications':
         case 'notificationStatus':
         case 'playNotificationSound':
-          if (process.platform === 'win32') {
-            return companion.request(method, value)
-          }
-          if (method === 'notificationStatus') {
-            return { supported: true, platform: process.platform, requested: true }
-          }
-          if (method === 'notify') {
-            void vscode.window.showInformationMessage(
-              `${String(value?.title || 'Orca').slice(0, 63)}: ${String(value?.body || '').slice(0, 4000)}`
-            )
-            return { delivered: true }
-          }
-          return method === 'playNotificationSound'
-            ? { played: false, reason: 'unsupported-type' }
-            : { dismissed: 0 }
+          return notifications.request(method, value)
         case 'exportPdf': {
           if (typeof value?.html !== 'string') {
             throw new Error('PDF 导出内容无效。')

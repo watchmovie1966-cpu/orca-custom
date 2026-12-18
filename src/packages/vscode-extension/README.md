@@ -1,4 +1,4 @@
-# Orca Workbench 0.5.0
+# Orca Workbench 0.5.1
 
 在 VS Code 编辑区的一个 Webview 中运行完整 Orca 工作区，连接现有的本机 Orca 1.4.312 后端。
 
@@ -7,7 +7,7 @@
 ## 安装与使用
 
 1. 使用 VS Code **1.100.0 或更新版本**，先启动本机 Orca。
-2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.5.0.vsix`。
+2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.5.1.vsix`。
 3. 打开一个可信的本地目录，运行命令 **Orca: 连接本机后端**。
 4. 点击左侧活动栏的 **Orca** 图标，在主侧栏选择 **打开 Orca 工作区**；也可使用命令 **Orca: 打开工作区** 或状态栏的 **Orca** 入口。
 5. 在 Webview 内使用 Orca 原有的项目栏选择工作区、操作终端和聊天；文件和 Git 视图也保留在 Orca 中。
@@ -41,7 +41,7 @@
 ## 新增的桌面能力
 
 - **Windows 剪贴板**：通过随扩展构建的隐藏 .NET 辅助进程读取、复制图片，以及读取、复制本机文件列表；文字剪贴板继续使用 VS Code API。辅助进程按需启动，扩展退出时关闭。
-- **通知**：按通知开关、来源开关、聚焦抑制和去重规则提交 Windows 系统通知，并支持系统提示音及打开通知设置。其他平台使用 VS Code 消息提示。系统是否实际展示通知由操作系统决定，扩展不声称已确认送达；通知中心逐条撤回、点击定位和自定义声音尚未对齐。
+- **通知**：按通知开关、来源开关、聚焦抑制和去重规则提交 Windows 系统通知，并支持系统提示音及打开通知设置。通知使用独立的“Orca（Visual Studio Code）”应用标识；点击后通过 VS Code 协议打开原会话，已移到编辑区的会话优先复用原标签。每条通知单独保存目标，重新加载扩展后仍可解析，保留最近 512 条、最多七天；连接已切换或目标失效时给出提示。其他平台使用带“打开会话”操作的 VS Code 消息提示。系统是否实际展示通知由操作系统决定，扩展不声称已确认送达；通知中心逐条撤回和自定义声音尚未对齐。
 - **PDF 导出**：在原 Markdown 导出入口选择本机保存位置，使用隐藏的 Edge/Chrome 生成 PDF。支持中文、表格、内嵌图片、基本静态 SVG 和 MathML；脚本、外部文件和网络资源被禁用，SVG `foreignObject`、动画及依赖外部资源的内容不在支持范围。需要已安装 Edge 或 Chrome。
 - **新增账号登录**：Claude/Codex 新增账号入口打开 VS Code 原生终端，运行本机 Orca CLI 的官方登录流程。启动前核对配对运行时与 CLI 数据目录一致，不捕获或记录账号凭据。当前 Windows 后端没有保留账号 ID 的重新认证接口，该操作和 WSL 账号登录需到 Orca 桌面版完成。
 - **核心插件管理**：接入已有插件列表、启停、刷新、日志、卸载、命令、面板以及本地目录/Git 安装。Git 来源解析到提交后安装；后端要求授权时，原生确认窗口展示权限和内容身份，并仅对该指纹重试。插件市场浏览、语言包/主题/图标目录及自动更新尚未接入。
@@ -71,9 +71,9 @@ node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-
 然后在扩展目录使用 `@vscode/vsce` 打包：
 
 ```powershell
-vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.5.0.vsix
+vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.5.1.vsix
 ```
 
-Windows 构建使用系统 .NET Framework C# 编译器生成资源管理器启动器和剪贴板/通知辅助服务；宿主 PDF/Git 服务通过 Rolldown 打包。Windows 原生能力仅在 Windows 构建中提供。
+Windows 构建使用系统 .NET Framework C# 编译器生成资源管理器启动器和剪贴板/通知辅助服务；通知构建还需要 Windows 10/11 SDK 和 .NET Framework 4.7.2 或更新版本的引用程序集。宿主 PDF/Git 服务通过 Rolldown 打包。Windows 原生能力仅在 Windows 构建中提供，使用者无需安装 SDK。
 
 本项目使用 MIT 许可证；扩展尚未发布到扩展市场。

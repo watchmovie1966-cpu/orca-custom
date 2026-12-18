@@ -1,5 +1,8 @@
 import type { NotificationsApi } from '../../../../preload/api/desktop-permissions/os-permission-api'
 import { requestVSCodeHost } from './host-bridge'
+import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
+import { chatPaneKeySessionId } from '../../../../shared/agent-session/view/chat-pane-address'
+import { structuredAgentSessionHostTabId } from '../../../../shared/agent-session/view/structured-agent-session-host-tab-id'
 
 export function createVSCodeNotificationsApi(): NotificationsApi {
   const delivered = new Map<string, number>()
@@ -42,9 +45,22 @@ export function createVSCodeNotificationsApi(): NotificationsApi {
             args.terminalTitle ||
             (needsInput ? 'Orca 需要你的确认' : 'Orca 任务已完成')
       ).slice(0, 4000)
+      const pane = args.paneKey ? parsePaneKey(args.paneKey) : null
+      const sessionId = args.structuredOrigin?.sessionId ?? chatPaneKeySessionId(args.paneKey ?? '')
+      const target =
+        args.worktreeId && (pane || sessionId)
+          ? {
+              surface: args.surface ?? (sessionId ? 'agent-session' : 'terminal'),
+              worktreeId: args.worktreeId,
+              tabId: sessionId ? structuredAgentSessionHostTabId(sessionId) : pane!.tabId,
+              leafId: pane?.leafId,
+              paneKey: args.paneKey,
+              sessionId: sessionId ?? undefined
+            }
+          : null
       const result = await requestVSCodeHost<Awaited<ReturnType<NotificationsApi['dispatch']>>>(
         'notify',
-        { title, body }
+        { title, body, target }
       )
       if (key && result.delivered) {
         delivered.set(key, Date.now())

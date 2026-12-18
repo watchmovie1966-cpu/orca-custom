@@ -8,6 +8,7 @@ const { describeResource, handleNativeRequest } = require('./native.cjs')
 const { installWindowsMenu, uninstallWindowsMenu } = require('./windows-menu.cjs')
 const { createNativeCompanion } = require('./native-companion.cjs')
 const { createDesktopServices } = require('./desktop-services.cjs')
+const { createNotifications } = require('./notifications.cjs')
 const { registerSidebar } = require('./sidebar.cjs')
 const { createSessionEditors } = require('./session-editors.cjs')
 
@@ -20,8 +21,23 @@ async function activate(context) {
   let clientReady = false
   let nextResourceId = 0
   const resourceJobs = new Map()
+  let pendingNotification
   const companion = createNativeCompanion(context.extensionUri.fsPath)
-  const services = createDesktopServices(vscode, () => pairing, companion)
+  const notifications = createNotifications(
+    vscode,
+    context,
+    () => pairing,
+    companion,
+    async (target) => {
+      if (target && sessionEditors.revealNotification(target)) {
+        return
+      }
+      pendingNotification = target
+      await openWorkbench()
+      await sendNotification()
+    }
+  )
+  const services = createDesktopServices(vscode, () => pairing, notifications)
   const sessionEditors = createSessionEditors(
     vscode,
     context,
@@ -54,6 +70,7 @@ async function activate(context) {
     await context.secrets.store(SECRET_KEY, next.input)
     sessionEditors.closeAll()
     panel?.dispose()
+    pendingNotification = undefined
     pairing = next
     await vscode.commands.executeCommand('setContext', 'orca.connected', true)
   }
@@ -218,6 +235,12 @@ async function activate(context) {
           case 'orca.clientReady':
             clientReady = true
             await sendResources()
+            await sendNotification()
+            break
+          case 'orca.notificationResult':
+            if (typeof message.error === 'string') {
+              void vscode.window.showErrorMessage(`Orca: ${message.error}`)
+            }
             break
           case 'orca.resourceResult':
             if (resourceJobs.delete(message.id) && typeof message.error === 'string') {
@@ -277,6 +300,18 @@ async function activate(context) {
         id,
         resources: job.resources
       })
+    }
+  }
+
+  async function sendNotification() {
+    if (!panel || !channel || !clientReady || !pendingNotification) {
+      return
+    }
+    const target = pendingNotification
+    if (await panel.webview.postMessage({ type: 'orca.openNotification', channel, target })) {
+      if (pendingNotification === target) {
+        pendingNotification = undefined
+      }
     }
   }
 
@@ -358,6 +393,7 @@ async function activate(context) {
     'orca.disconnect': async () => {
       sessionEditors.closeAll()
       panel?.dispose()
+      pendingNotification = undefined
       await context.secrets.delete(SECRET_KEY)
       pairing = null
       await vscode.commands.executeCommand('setContext', 'orca.connected', false)
@@ -427,7 +463,9 @@ async function activate(context) {
     vscode.window.registerUriHandler({
       handleUri: async (uri) => {
         try {
-          await openResources(vscode.Uri.file(parseOpenResourceUri(uri, vscode.env.uriScheme)))
+          await (uri.path === '/notification'
+            ? notifications.handleUri(uri)
+            : openResources(vscode.Uri.file(parseOpenResourceUri(uri, vscode.env.uriScheme))))
         } catch (error) {
           void vscode.window.showErrorMessage(
             error instanceof Error ? error.message : '无法打开本机文件。'
