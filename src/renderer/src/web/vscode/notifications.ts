@@ -1,5 +1,4 @@
 import type { NotificationsApi } from '../../../../preload/api/desktop-permissions/os-permission-api'
-import { getStoredSettings } from '../preload-api/preferences/web-preferences-store'
 import { requestVSCodeHost } from './host-bridge'
 
 export function createVSCodeNotificationsApi(): NotificationsApi {
@@ -7,7 +6,8 @@ export function createVSCodeNotificationsApi(): NotificationsApi {
   return {
     getDesktopAwayState: async () => document.visibilityState !== 'visible' || !document.hasFocus(),
     dispatch: async (args) => {
-      const settings = getStoredSettings().notifications
+      const { useAppStore } = await import('@/store')
+      const settings = useAppStore.getState().settings.notifications
       if (!settings?.enabled) {
         return { delivered: false, reason: 'disabled' }
       }
@@ -73,7 +73,8 @@ export function createVSCodeNotificationsApi(): NotificationsApi {
     getPermissionStatus: () => requestVSCodeHost('notificationStatus'),
     probeDelivery: async () => ({ state: 'unsupported', authoritative: false }),
     playSound: async () => {
-      const settings = getStoredSettings().notifications
+      const { useAppStore } = await import('@/store')
+      const settings = useAppStore.getState().settings.notifications
       if (!settings?.enabled || settings.customSoundId === 'none') {
         return { played: false, reason: 'missing-path' }
       }

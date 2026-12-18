@@ -14,3 +14,4 @@ if (process.platform === 'win32') {
   await stat(new URL('../dist/windows/orca-native-host.exe', import.meta.url))
 }
 await stat(new URL('../dist/host-services.cjs', import.meta.url))
+await stat(new URL('../dist/process-host.cjs', import.meta.url))

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import NativeChatView from '@/components/native-chat/NativeChatView'
 import { NativeChatComposerEditorOwner } from '@/components/native-chat/composer/editor/native-chat-composer-editor-owner'
@@ -18,6 +19,7 @@ import { applySessionEditorDraft, publishSessionEditorDrafts } from './session-e
 import { requestVSCodeHost } from './host-bridge'
 
 export default function SessionEditor(): React.JSX.Element {
+  const t = useTranslate()
   const editor = getVSCodeSessionEditor()!
   const session = editor.session
   const persistedUIReady = useAppStoreKey('persistedUIReady')
@@ -106,12 +108,12 @@ export default function SessionEditor(): React.JSX.Element {
           size="sm"
           onClick={() => void requestVSCodeHost('returnSessionEditor')}
         >
-          移回 Orca 工作区
+          {t('vscode.returnToWorkbench', 'Move Back to Orca Workbench')}
         </Button>
       </div>
       {!ready ? (
         <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
-          {error || '正在接入会话…'}
+          {error || t('vscode.connectingSession', 'Connecting to session…')}
         </div>
       ) : (
         <div className="flex flex-1 min-h-0 min-w-0">

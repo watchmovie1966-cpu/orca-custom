@@ -1,12 +1,10 @@
 import { parse, serialize } from 'parse5'
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
+import { execute } from '../processes.cjs'
 import { access, mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
 import { join, resolve, relative, isAbsolute } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 
-const execute = promisify(execFile)
 const tags = new Set(
   'html head body title style div span p br hr pre code blockquote h1 h2 h3 h4 h5 h6 ul ol li dl dt dd table thead tbody tfoot tr th td caption colgroup col a img strong em b i u s del ins sub sup section article header footer main figure figcaption details summary'.split(
     ' '

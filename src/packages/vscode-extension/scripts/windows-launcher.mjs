@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawnNativeProcessSync as spawnSync } from '@orca/process-host/native-process-spawn'
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'

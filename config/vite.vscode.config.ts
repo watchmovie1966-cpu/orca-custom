@@ -20,7 +20,7 @@ export default mergeConfig(webConfig, {
     rollupOptions: { output: { codeSplitting: false } }
   },
   build: {
-    outDir: resolve('src/packages/vscode-extension/dist/web'),
+    outDir: resolve('src/packages/vscode-extension', 'dist', 'web'),
     rollupOptions: { input: resolve('src/renderer/vscode-index.html') }
   }
 })

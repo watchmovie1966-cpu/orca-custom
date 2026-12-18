@@ -35582,6 +35582,22 @@
     "commandNotStarted": "The command has not started yet.",
     "piDialogTooLarge": "Pi requested a dialog that was too large or exceeded the open dialog limit, so Orca cancelled it."
   },
+  "vscode": {
+    "loadFailed": "Could not load Orca. Reconnect to try again.",
+    "invalidPairing": "Invalid pairing information. Reconnect to Orca.",
+    "pluginVersion": "Version: {{version}}",
+    "pluginContent": "Content: {{identity}}",
+    "pluginApproval": "Allow {{name}} {{version}} to run in Orca?",
+    "repoIconPng": "Repo icons must be PNG files.",
+    "repoIconSize": "Repo icon image must be 256KB or smaller.",
+    "moveToEditor": "Move to New VS Code Tab",
+    "returnToWorkbench": "Move Back to Orca Workbench",
+    "connectingSession": "Connecting to session…",
+    "movingSession": "Moving session…",
+    "sessionInEditor": "This session is open in a separate VS Code editor tab.",
+    "goToSession": "Go to Session",
+    "moveBackHere": "Move Back Here"
+  },
   "ports": {
     "relayedForwards": {
       "thisComputer": "The computer this WSL host runs on",

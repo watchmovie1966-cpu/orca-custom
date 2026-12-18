@@ -1,4 +1,6 @@
 import './vscode.css'
+import { z } from 'zod'
+import { translate } from '@/i18n/i18n'
 import { installVSCodeHostBridge } from './host-bridge'
 import {
   initializeSessionEditor,
@@ -14,6 +16,19 @@ import {
 
 type VSCodeApi = { postMessage: (message: unknown) => void; setState: (state: unknown) => void }
 declare const acquireVsCodeApi: () => VSCodeApi
+
+const sessionEditorSchema = z.object({
+  id: z.string(),
+  session: z.object({
+    tabId: z.string(),
+    groupId: z.string(),
+    sessionId: z.string(),
+    worktreeId: z.string(),
+    environmentId: z.string(),
+    agent: z.string(),
+    title: z.string()
+  })
+})
 
 const vscode = acquireVsCodeApi()
 vscode.setState({ version: 1 })
@@ -60,8 +75,10 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     return
   }
   try {
-    const sessionEditor =
-      'sessionEditor' in message ? (message.sessionEditor as VSCodeSessionEditor) : null
+    const sessionEditor: VSCodeSessionEditor | null =
+      'sessionEditor' in message && message.sessionEditor != null
+        ? sessionEditorSchema.parse(message.sessionEditor)
+        : null
     initializeSessionEditor(sessionEditor)
     vscode.setState(sessionEditor ? { version: 2, sessionEditor } : { version: 1 })
     const offer = parseWebPairingInput(message.pairingInput)
@@ -91,11 +108,15 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
         vscode.postMessage({
           type: 'orca.error',
           channel,
-          message: 'Orca 界面加载失败，请重新连接。'
+          message: translate('vscode.loadFailed', 'Could not load Orca. Reconnect to try again.')
         })
       )
   } catch {
-    vscode.postMessage({ type: 'orca.error', channel, message: '配对信息无效，请重新连接 Orca。' })
+    vscode.postMessage({
+      type: 'orca.error',
+      channel,
+      message: translate('vscode.invalidPairing', 'Invalid pairing information. Reconnect to Orca.')
+    })
   }
 })
 vscode.postMessage({ type: 'orca.ready', channel })

@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawnNativeProcessSync as spawnSync } from '@orca/process-host/native-process-spawn'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { appendBuildOldSpaceOption } from '../../../../config/scripts/tool-invocation/node-old-space-limit.mjs'

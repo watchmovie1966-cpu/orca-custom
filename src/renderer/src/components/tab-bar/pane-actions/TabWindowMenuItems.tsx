@@ -113,7 +113,7 @@ export function TabWindowMenuItems({
         >
           <SquareArrowOutUpRight className="size-3.5 shrink-0" />
           {isVSCodeClient()
-            ? '移到新的 VS Code 标签页'
+            ? t('vscode.moveToEditor', 'Move to New VS Code Tab')
             : isGroup
               ? t('tabWindow.moveGroupToNewWindow', 'Move Group to New Window')
               : t('tabWindow.moveToNewWindow', 'Move to New Window')}

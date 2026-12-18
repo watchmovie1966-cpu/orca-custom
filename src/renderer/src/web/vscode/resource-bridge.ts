@@ -12,6 +12,21 @@ import { activateAndRevealWorktreeWithOutcome } from '@/lib/workspace/activation
 type Resource = { path: string; isDirectory: boolean; workspacePath: string; isGit: boolean }
 type OpenRequest = { id: number; resources: Resource[] }
 
+function isResource(value: unknown): value is Resource {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'path' in value &&
+    typeof value.path === 'string' &&
+    'isDirectory' in value &&
+    typeof value.isDirectory === 'boolean' &&
+    'workspacePath' in value &&
+    typeof value.workspacePath === 'string' &&
+    'isGit' in value &&
+    typeof value.isGit === 'boolean'
+  )
+}
+
 async function openResource(resource: Resource, environmentId: string): Promise<void> {
   const executionHostId = toRuntimeExecutionHostId(environmentId)
   let worktrees = await listAllRuntimeDetectedWorktrees(undefined, undefined, false, environmentId)
@@ -113,12 +128,13 @@ export function installVSCodeResourceBridge(
       typeof message.id !== 'number' ||
       !('resources' in message) ||
       !Array.isArray(message.resources) ||
+      !message.resources.every(isResource) ||
       received.has(message.id)
     ) {
       return
     }
     received.add(message.id)
-    pending.push({ id: message.id, resources: message.resources as Resource[] })
+    pending.push({ id: message.id, resources: message.resources })
     void drain()
   })
   api.postMessage({ type: 'orca.clientReady', channel })

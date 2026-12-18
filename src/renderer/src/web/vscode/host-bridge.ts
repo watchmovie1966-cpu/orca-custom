@@ -79,7 +79,12 @@ export function requestVSCodeHost<T>(method: string, value?: unknown): Promise<T
           ? 900_000
           : 30_000
     )
-    pending.set(id, { resolve: (result) => resolve(result as T), reject, timer })
+    pending.set(id, {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the extension owns the response contract selected by each caller's method and T.
+      resolve: (result) => resolve(result as T),
+      reject,
+      timer
+    })
     api.postMessage({ type: 'orca.hostRequest', channel, id, method, value })
   })
 }

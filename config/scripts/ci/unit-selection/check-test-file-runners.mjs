@@ -18,9 +18,16 @@ const TEST_FILE_NAME = /\.(?:test|spec|e2e|bench)\.[cm]?[jt]sx?$/
 const NON_UNIT_TEST_RUNNERS = [
   {
     name: 'VS Code extension security (Node)',
-    include: ['src/packages/vscode-extension/security.test.cjs'],
+    include: [
+      'src/packages/vscode-extension/security.test.cjs',
+      'src/packages/vscode-extension/session-editor-state.test.cjs',
+      'src/packages/vscode-extension/services/pdf.test.mjs'
+    ],
     sources: ['.github/workflows/vscode-extension-security.yml'],
-    mirrors: ['node --test src/packages/vscode-extension/security.test.cjs']
+    mirrors: [
+      'node --test src/packages/vscode-extension/security.test.cjs',
+      'node --test src/packages/vscode-extension/session-editor-state.test.cjs src/packages/vscode-extension/services/pdf.test.mjs'
+    ]
   },
   {
     name: 'Playwright e2e',

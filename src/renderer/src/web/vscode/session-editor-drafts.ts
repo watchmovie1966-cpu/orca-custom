@@ -10,7 +10,10 @@ import { getVSCodeSessionEditor, subscribeSessionDrafts } from './session-editor
 import { requestVSCodeHost } from './host-bridge'
 
 export async function applySessionEditorDraft(sessionId: string, draft: unknown): Promise<void> {
-  const parsed = parseStoredNativeChatComposerDraft({ ...(draft as object), savedAt: Date.now() })
+  const parsed =
+    draft && typeof draft === 'object'
+      ? parseStoredNativeChatComposerDraft({ ...draft, savedAt: Date.now() })
+      : null
   if (!parsed) {
     throw new Error('会话草稿格式无效。')
   }

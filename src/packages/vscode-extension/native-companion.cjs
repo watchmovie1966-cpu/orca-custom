@@ -1,4 +1,4 @@
-const { spawn } = require('node:child_process')
+const { spawn } = require('./processes.cjs')
 const path = require('node:path')
 const { createInterface } = require('node:readline')
 

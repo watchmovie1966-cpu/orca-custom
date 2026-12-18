@@ -35462,6 +35462,22 @@
     "commandNotStarted": "命令尚未开始。",
     "piDialogTooLarge": "Pi 请求的对话框过大或超出了可同时打开的对话框上限，因此 Orca 已将其取消。"
   },
+  "vscode": {
+    "loadFailed": "Orca 界面加载失败，请重新连接。",
+    "invalidPairing": "配对信息无效，请重新连接 Orca。",
+    "pluginVersion": "版本：{{version}}",
+    "pluginContent": "内容：{{identity}}",
+    "pluginApproval": "允许 {{name}} {{version}} 在 Orca 中运行？",
+    "repoIconPng": "仓库图标必须是 PNG 文件。",
+    "repoIconSize": "仓库图标不能超过 256KB。",
+    "moveToEditor": "移到新的 VS Code 标签页",
+    "returnToWorkbench": "移回 Orca 工作区",
+    "connectingSession": "正在接入会话…",
+    "movingSession": "正在移交会话…",
+    "sessionInEditor": "此会话已在独立的 VS Code 编辑区标签页中打开。",
+    "goToSession": "前往会话",
+    "moveBackHere": "移回此处"
+  },
   "ports": {
     "relayedForwards": {
       "thisComputer": "运行此 WSL 主机的电脑",

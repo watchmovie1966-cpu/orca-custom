@@ -3,7 +3,8 @@ import type {
   PluginHostInstallResult
 } from '../../../../preload/api/plugins/plugin-host-api'
 import type { PluginHostListEntry } from '../../../../shared/plugins/plugin-list-entry'
-import type { PluginApprovalRequest } from '../../../../shared/plugins/approval/plugin-cli-approval'
+import { z } from 'zod'
+import { translate } from '@/i18n/i18n'
 import type { PluginChangeEvent } from '../../../../shared/plugins/events/plugin-change-event'
 import { callRuntimeEnvelope, callRuntimeResult } from '../runtime/client/web-runtime-calls'
 import { requestVSCodeHost } from './host-bridge'
@@ -11,6 +12,19 @@ import {
   assertActiveEnvironment,
   requireActiveEnvironment
 } from '../runtime/client/web-runtime-session'
+
+const pluginApprovalSchema = z.object({
+  approvalFingerprint: z.string(),
+  name: z.string(),
+  version: z.string(),
+  contentIdentity: z.string(),
+  why: z.string(),
+  grants: z.object({
+    executionDescription: z.string(),
+    capabilities: z.array(z.object({ description: z.string() })),
+    contributions: z.array(z.object({ kind: z.string(), name: z.string() })).optional()
+  })
+})
 
 async function pluginCall<T>(
   method: string,
@@ -25,26 +39,27 @@ async function pluginCall<T>(
     return response.result
   }
   if (allowApproval && ['approval_required', 'approval_stale'].includes(response.error.code)) {
-    const approval = response.error.data as PluginApprovalRequest | undefined
-    if (
-      !approval ||
-      typeof approval.approvalFingerprint !== 'string' ||
-      typeof approval.name !== 'string' ||
-      !approval.grants
-    ) {
+    const parsed = pluginApprovalSchema.safeParse(response.error.data)
+    if (!parsed.success) {
       throw new Error('后端未返回有效插件授权信息。')
     }
+    const approval = parsed.data
     const detail = [
       approval.why,
       approval.grants.executionDescription,
       ...approval.grants.capabilities.map((entry) => entry.description),
       ...(approval.grants.contributions ?? []).map((entry) => `${entry.kind}: ${entry.name}`),
-      `版本：${approval.version}`,
-      `内容：${approval.contentIdentity}`
+      translate('vscode.pluginVersion', 'Version: {{version}}', { version: approval.version }),
+      translate('vscode.pluginContent', 'Content: {{identity}}', {
+        identity: approval.contentIdentity
+      })
     ].join('\n')
     const approved = await requestVSCodeHost<boolean>('confirmPluginApproval', {
       fingerprint: approval.approvalFingerprint,
-      message: `允许 ${approval.name} ${approval.version} 在 Orca 中运行？`,
+      message: translate('vscode.pluginApproval', 'Allow {{name}} {{version}} to run in Orca?', {
+        name: approval.name,
+        version: approval.version
+      }),
       detail
     })
     if (!approved) {

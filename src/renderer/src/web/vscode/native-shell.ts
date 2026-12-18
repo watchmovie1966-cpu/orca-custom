@@ -1,7 +1,7 @@
 import type { ShellApi } from '../../../../preload/api/terminal/shell-api'
 import type { ShellOpenLocalPathResult } from '../../../../shared/shell/opening/shell-open-types'
 import { requestVSCodeHost } from './host-bridge'
-import { getStoredSettings } from '../preload-api/preferences/web-preferences-store'
+import { translate } from '@/i18n/i18n'
 import { holdBrowserAttachmentFiles } from '@/lib/files/drop/browser-attachment-files'
 import { IMAGE_FILE_MIME_TYPES } from '../../../../shared/file-preview/image-mime-types'
 import { MEDIA_FILE_MIME_TYPES } from '../../../../shared/file-preview/media-mime-types'
@@ -54,10 +54,11 @@ export function createVSCodeShellApi(): Partial<ShellApi> {
     },
     openInFileManager: (path, ownerHostId) =>
       requestVSCodeHost('revealPath', { path, ownerHostId }),
-    openInExternalEditor: (request) => {
-      const application = getStoredSettings().openInApplications?.find(
-        (entry) => entry.id === request.openInApplicationId
-      )
+    openInExternalEditor: async (request) => {
+      const { useAppStore } = await import('@/store')
+      const application = useAppStore
+        .getState()
+        .settings.openInApplications?.find((entry) => entry.id === request.openInApplicationId)
       const editorId =
         request.builtInEditorId ?? (application?.command === 'code' ? 'vscode' : undefined)
       return requestVSCodeHost('openInEditor', { ...request, editorId })
@@ -94,13 +95,17 @@ export function createVSCodeShellApi(): Partial<ShellApi> {
         return null
       }
       if (!file.name.toLowerCase().endsWith('.png')) {
-        return { ok: false, errorCode: 'notPng', error: 'Repo icons must be PNG files.' }
+        return {
+          ok: false,
+          errorCode: 'notPng',
+          error: translate('vscode.repoIconPng', 'Repo icons must be PNG files.')
+        }
       }
       if (file.dataBase64.length > Math.ceil((256 * 1024) / 3) * 4) {
         return {
           ok: false,
           errorCode: 'tooLarge',
-          error: 'Repo icon image must be 256KB or smaller.'
+          error: translate('vscode.repoIconSize', 'Repo icon image must be 256KB or smaller.')
         }
       }
       return { dataUrl: `data:image/png;base64,${file.dataBase64}`, fileName: file.name }
