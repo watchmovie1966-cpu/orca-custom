@@ -5,6 +5,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { PanelDragHandleBand } from '../../pane-resize/PaneSplitResizeHandle'
 import { RIGHT_SIDEBAR_MIN_WIDTH } from './right-sidebar-width'
+import { useSidebarsSwapped } from '@/app-shell/chrome/sidebar-placement'
 
 const KEY_STEP_PX = 16
 const KEY_BIG_STEP_PX = 64
@@ -59,12 +60,14 @@ export function RightSidebarResizeHandle({
   onWidthChange: (width: number) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const sidebarsSwapped = useSidebarsSwapped()
   return (
     <div
       ref={handleRef}
       className={cn(
         // Why no-drag: the handle's top runs through the titlebar's drag region, which would take the press.
-        'panel-drag-handle is-vertical is-edge-left absolute top-0 left-0 z-20 h-full w-1 cursor-col-resize [-webkit-app-region:no-drag]',
+        'panel-drag-handle is-vertical absolute top-0 z-20 h-full w-1 cursor-col-resize [-webkit-app-region:no-drag]',
+        sidebarsSwapped ? 'is-edge-right right-0' : 'is-edge-left left-0',
         isResizing && 'is-dragging'
       )}
       role="separator"
@@ -86,7 +89,19 @@ export function RightSidebarResizeHandle({
         if (isResizing || event.metaKey || event.ctrlKey || event.altKey) {
           return
         }
-        const next = rightSidebarKeyboardWidth(event, width, RIGHT_SIDEBAR_MIN_WIDTH, maxWidth)
+        const key = sidebarsSwapped
+          ? event.key === 'ArrowLeft'
+            ? 'ArrowRight'
+            : event.key === 'ArrowRight'
+              ? 'ArrowLeft'
+              : event.key
+          : event.key
+        const next = rightSidebarKeyboardWidth(
+          { key, shiftKey: event.shiftKey },
+          width,
+          RIGHT_SIDEBAR_MIN_WIDTH,
+          maxWidth
+        )
         if (next === null) {
           return
         }

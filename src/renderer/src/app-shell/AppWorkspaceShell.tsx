@@ -22,6 +22,8 @@ import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
 import { RightSidebarToggle } from './chrome/RightSidebarToggle'
 import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
+import { useSidebarsSwapped } from './chrome/sidebar-placement'
+import { isWebClientLocation } from './platform/web-client-location'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 
@@ -134,6 +136,7 @@ export function AppWorkspaceShell(props: {
 }): React.JSX.Element {
   const t = useTranslate()
   const { layout, floatingWorkspace } = props
+  const sidebarsSwapped = useSidebarsSwapped()
   const titlebarLeftControls = <TitlebarLeftControls layout={layout} />
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
@@ -185,12 +188,14 @@ export function AppWorkspaceShell(props: {
       <div
         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
         data-shell-card=""
+        data-sidebars-swapped={sidebarsSwapped ? '' : undefined}
+        data-desktop-sidebars-swapped={sidebarsSwapped && !isWebClientLocation() ? '' : undefined}
         data-shell-card-no-status-bar={layout.statusBarShown === false ? '' : undefined}
         data-workspace-window={layout.workspaceWindowMode ? '' : undefined}
         data-bot-window={layout.botWindowMode ? '' : undefined}
       >
         {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
-        <div className="flex flex-col flex-1 min-w-0 min-h-0">
+        <div className="flex flex-col flex-1 min-w-0 min-h-0" data-workspace-shell-column="">
           {/* Workspace tab groups reach the top; other pages retain the titlebar. */}
           {!layout.leftTitlebarChromeLayout.shouldMount ? (
             <div className="titlebar">
@@ -213,7 +218,7 @@ export function AppWorkspaceShell(props: {
               {titlebarMainStrip}
             </div>
           ) : null}
-          <div className="flex flex-row flex-1 min-h-0 overflow-hidden">
+          <div className="flex flex-row flex-1 min-h-0 overflow-hidden" data-workspace-shell-row="">
             <AppShellLeftColumn
               layout={layout}
               titlebarLeftControls={titlebarLeftControls}
@@ -242,14 +247,12 @@ export function AppWorkspaceShell(props: {
                 {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
                 {showsFloatingRightSidebarToggle(layout) && (
                   <div
-                    className="absolute top-0 z-10 flex h-(--app-header-height) items-center"
-                    style={
-                      {
-                        // Why: --window-controls-width keeps the toggle clear of the fixed window-controls overlay (138px on custom chrome, 0px otherwise); no internal spacer — one would cover the pane-actions Ellipsis button with an unclickable div.
-                        right: 'var(--window-controls-width)',
-                        WebkitAppRegion: 'no-drag'
-                      } as React.CSSProperties
-                    }
+                    className="absolute top-0 z-10 flex h-(--app-header-height) items-center [-webkit-app-region:no-drag]"
+                    style={{
+                      // Why: clear the fixed window controls without covering pane actions with an internal spacer.
+                      left: sidebarsSwapped ? 'var(--window-controls-width)' : undefined,
+                      right: sidebarsSwapped ? undefined : 'var(--window-controls-width)'
+                    }}
                   >
                     <RightSidebarToggle />
                   </div>

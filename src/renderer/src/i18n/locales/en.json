@@ -35499,6 +35499,11 @@
     }
   },
   "web": {
+    "layout": {
+      "swapSidebars": "Swap sidebars",
+      "toggleToolsSidebar": "Toggle tools sidebar",
+      "toggleToolsSidebarShortcut": "Toggle tools sidebar ({{shortcut}})"
+    },
     "runtime": {
       "pairServerFirst": "Pair this web client with an Orca server first."
     }

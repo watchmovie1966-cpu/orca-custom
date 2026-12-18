@@ -14,6 +14,7 @@ import { useAppStore } from '../../store/index'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
 import { selectActiveTerminalChromeState } from './active-terminal-chrome-selector'
+import { sidebarWidthForPlacement, useSidebarsSwapped } from './sidebar-placement'
 import {
   selectAppRailVisible,
   selectAppRailWidth,
@@ -33,7 +34,9 @@ export function useAppChromeLayout() {
   const botWindowMode = isBotWindow()
   const activeView = useAppStoreKey('activeView')
   const savedSidebarOpen = useAppStoreKey('sidebarOpen')
-  const sidebarWidth = useAppStoreKey('sidebarWidth')
+  const savedSidebarWidth = useAppStoreKey('sidebarWidth')
+  const sidebarsSwapped = useSidebarsSwapped()
+  const sidebarWidth = sidebarWidthForPlacement(savedSidebarWidth, sidebarsSwapped)
   // With the rail on, a rail page fills the width: the list collapses for layout only and the saved state is kept.
   const listHiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
   const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage

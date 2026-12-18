@@ -34,6 +34,8 @@ import {
 } from '@/lib/workspace/ownership/window-ownership-client'
 import { useMoveBackAction, useMoveBackDestinationLabel } from './window-move-back-action'
 import { appStoreActions } from '@/store/actions'
+import { canSwapSidebars, useSidebarsSwapped } from './sidebar-placement'
+import { SidebarSwapButton } from './SidebarSwapButton'
 
 type TitlebarControlRole = 'menu' | 'toggle' | 'back' | 'forward'
 type TitlebarControls = Record<TitlebarControlRole, HTMLButtonElement | null>
@@ -95,6 +97,7 @@ function useTitlebarControlFocusHandoff(controlsRef: React.RefObject<TitlebarCon
 /** Reuse left chrome across full-width and sidebar-width headers so controls/popovers stay consistent. */
 export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const t = useTranslate()
+  const sidebarsSwapped = useSidebarsSwapped()
   const toggleSidebar = appStoreActions.toggleSidebar
   const isSecondaryWindow = isSecondaryAppWindow()
   const { movingBack, moveBack } = useMoveBackAction()
@@ -219,7 +222,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
                 {...keepPaneFocusPressProps}
                 aria-label={t('auto.App.e4b9e7dff7', 'Toggle sidebar')}
               >
-                <SidebarToggleIcon side="left" size={16} />
+                <SidebarToggleIcon side={sidebarsSwapped ? 'right' : 'left'} size={16} />
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6}>
@@ -229,6 +232,9 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
             </TooltipContent>
           </Tooltip>
         )}
+        {canSwapSidebars() && showSidebar && layout.showRightSidebarControls ? (
+          <SidebarSwapButton />
+        ) : null}
         {isSecondaryWindow && (
           <Tooltip>
             <TooltipTrigger asChild>

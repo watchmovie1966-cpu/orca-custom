@@ -35301,6 +35301,11 @@
     }
   },
   "web": {
+    "layout": {
+      "swapSidebars": "交换左右栏",
+      "toggleToolsSidebar": "切换工具侧栏",
+      "toggleToolsSidebarShortcut": "切换工具侧栏（{{shortcut}}）"
+    },
     "runtime": {
       "pairServerFirst": "请先将此网页客户端与 Orca 服务器配对。"
     }

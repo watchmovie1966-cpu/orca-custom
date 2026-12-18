@@ -2064,6 +2064,100 @@ body[data-modal-overlay-open]
   margin-right: calc(-1 * var(--shell-card-inset));
 }
 
+/* Reorder columns in place so chats, editors and sidebars keep their mounted state. */
+.app-shell-frame[data-sidebars-swapped] {
+  flex-direction: row-reverse;
+  padding-right: 0;
+  padding-left: var(--shell-card-inset);
+}
+
+[data-sidebars-swapped] [data-workspace-shell-row],
+[data-sidebars-swapped] [data-app-left-column][data-app-rail-visible],
+[data-sidebars-swapped] [data-right-sidebar-open],
+[data-sidebars-swapped] .titlebar {
+  flex-direction: row-reverse;
+}
+
+[data-sidebars-swapped] .titlebar-left-floating {
+  right: 0;
+  left: auto;
+}
+
+[data-desktop-sidebars-swapped] .titlebar-left:not(.titlebar-left-floating) {
+  padding-right: var(--window-controls-width);
+}
+
+[data-desktop-sidebars-swapped] .titlebar-left-floating {
+  right: var(--window-controls-width);
+}
+
+[data-desktop-sidebars-swapped] .titlebar .window-controls-titlebar-spacer {
+  order: -1;
+}
+
+[data-desktop-sidebars-swapped] :is(.right-sidebar-header-inset, .right-sidebar-header-side-inset) {
+  padding-right: calc(var(--spacing) * 2);
+}
+
+[data-sidebars-swapped] [data-sidebar-resize-handle] {
+  right: auto;
+  left: -9px;
+}
+
+[data-shell-card][data-sidebars-swapped] [data-right-sidebar-open] {
+  margin-right: 0;
+  margin-left: calc(-1 * var(--shell-card-inset));
+}
+
+[data-shell-card][data-sidebars-swapped] [data-right-sidebar-open] > :first-child {
+  border-right: 1px solid var(--worktree-sidebar-section-divider);
+  border-left: none;
+}
+
+[data-sidebars-swapped] .panel-drag-handle.is-vertical.is-edge-right > .panel-drag-handle-band {
+  left: 100%;
+}
+
+[data-sidebars-swapped] [data-right-sidebar-panel-card][data-activity-bar-position='side'] {
+  border-right: none;
+  border-left: 1px solid var(--sidebar-border);
+}
+
+[data-shell-card][data-sidebars-swapped]
+  [data-workspace-shell-content][data-shell-card-inset-left] {
+  margin-right: var(--shell-card-inset);
+  margin-left: 0;
+}
+
+[data-shell-card][data-sidebars-swapped]
+  [data-workspace-shell-content][data-shell-card-right-connected]:not(
+    [data-shell-card-below-header]
+  ),
+[data-shell-card][data-sidebars-swapped]
+  [data-workspace-shell-content][data-shell-card-below-header][data-shell-card-right-connected]::after {
+  border-right: 1px solid var(--sidebar-border);
+  border-left: none;
+  border-top-right-radius: var(--shell-card-radius);
+  border-bottom-right-radius: var(--shell-card-radius);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+[data-shell-card][data-sidebars-swapped]
+  [data-workspace-shell-content][data-shell-card-below-header][data-shell-card-right-connected]::before {
+  border-top-right-radius: var(--shell-card-radius);
+  border-bottom-right-radius: var(--shell-card-radius);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+[data-shell-card][data-sidebars-swapped] [data-sidebar-content-shell][data-sidebar-tinted],
+[data-shell-card][data-sidebars-swapped]
+  [data-app-left-column][data-sidebar-tinted]
+  .titlebar-left:not(.titlebar-left-floating) {
+  box-shadow: calc(-1 * var(--shell-card-radius)) 0 0 0 var(--worktree-sidebar);
+}
+
 /* Settings: the nav sidebar sits on the frame and the page body is the floating rounded card, so unframe the
    outer wrapper around the sidebar and give [data-settings-card] the matching hairline border and radius. */
 [data-shell-card] [data-workspace-shell-content][data-shell-card-settings] {

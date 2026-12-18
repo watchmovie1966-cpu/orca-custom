@@ -1,0 +1,56 @@
+# Orca 三栏界面定制开发
+
+本分支基于 Orca 1.4.312，基础提交为 `9e391d93703592dabfb638e4a057bd48c2c52d3e`。完整保留上游源码，定制范围是网页版和 Windows 桌面版的左右侧栏交换。
+
+## 当前功能
+
+- 默认排列：项目栏、主工作区、工具栏。项目栏顶部的双向箭头按钮用于交换两侧栏。
+- 交换时保留内容挂载、侧栏宽度和折叠状态。网页与桌面端分别保存排列顺序。
+- 两侧拖动缩放、工具侧栏分隔线的方向键缩放及开关图标随位置调整。
+- Windows 桌面模式为右上角原生窗口按钮保留空间。设置等独立页面沿用原布局。
+
+## 在另一台电脑继续开发
+
+将源码克隆到新目录，并切换到 `ui/customize-1.4.312` 分支。已有同一仓库时先确认工作区干净，再执行 `git pull --ff-only`。
+
+需要 Node.js 24。pnpm 固定版本由 `package.json` 指定，Bun 固定版本由 `config/.bun-version` 指定。PowerShell 构建入口会把 pnpm 安装到当前仓库的 `.cache/custom-tooling/`，不会修改全局包管理器。
+
+从仓库根目录构建和预览网页版：
+
+```powershell
+.\config\scripts\development\custom-build\Build-Custom.ps1 -Target web
+.\config\scripts\development\custom-build\Start-Web.ps1
+```
+
+默认预览地址为 `http://127.0.0.1:6778/web-index.html`，网页产物在 `out/web/`。首次访问新地址时输入自己的 Orca 配对链接。账号凭据、配对链接、聊天数据、依赖和构建输出均不属于源码提交内容。
+
+依赖需要重装时给构建命令增加 `-InstallDependencies`。
+
+## Windows 安装包
+
+本次安装包重新编译桌面界面，并复用官方 Orca 1.4.312、提交 `9e391d9` 的已安装运行组件。后端和原生模块保持该版本；这是一条针对界面改动的构建路径。修改后端或原生模块时，应按 [完整开发文档](development.md) 安装 Rust、Visual Studio C++ Build Tools 等工具后使用上游构建流程。
+
+另一台 Windows x64 电脑需先安装同一版官方 Orca，再从仓库根目录运行：
+
+```powershell
+.\config\scripts\development\custom-build\Build-Custom.ps1 -Target windows
+```
+
+默认读取 `%LOCALAPPDATA%/Programs/orca`；自定义安装位置可以通过当前进程的 `ORCA_INSTALLED_APP_DIR` 指定。脚本会校验版本和运行组件的基础提交，只修改仓库下的生成目录。
+
+输出位于 `dist/custom-windows/installer/Orca-1.4.312-custom-setup.exe`。本地构建不签名、不发布。安装包沿用 Orca 的应用身份和配置位置；需要保留官方安装时，先使用 `dist/custom-windows/Orca-custom-win-x64/` 中的程序在隔离配置下验收。
+
+## 已有验证与边界
+
+2026-12-18 的本地验证覆盖网页和桌面生产界面构建、网页类型检查（20,260 个文件）、改动文件静态检查、真实 Windows 桌面进程中的侧栏互换、内容保留、缩放、重载记忆和折叠恢复。桌面检查使用独立空配置。
+
+Windows 安装包内容已验证，安装包内界面入口与构建结果逐字节匹配；原生 ConPTY、打包主进程、守护进程及 Rust 终端宿主检查通过。没有将定制包安装覆盖当前应用。真实账号下的聊天、终端和远程主机业务仍需在使用环境验收。
+
+## 主要修改位置
+
+- `src/renderer/src/app-shell/chrome/sidebar-placement.ts`：平台开关、排列状态和本地保存。
+- `src/renderer/src/app-shell/chrome/SidebarSwapButton.tsx`：交换按钮。
+- `src/renderer/src/app-shell/AppWorkspaceShell.tsx` 与 `src/renderer/src/assets/main.css`：三栏排列及窗口标题栏避让。
+- `src/renderer/src/components/sidebar/` 与 `src/renderer/src/components/right-sidebar/`：缩放方向和开关图标。
+
+继续开发时先阅读 `AGENTS.md` 和 `docs/STYLEGUIDE.md`。保持官方远程为 `upstream`，定制仓库为 `origin`，不要把定制改动推到官方仓库。

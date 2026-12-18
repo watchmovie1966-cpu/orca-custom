@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react'
+import { useSidebarsSwapped } from '@/app-shell/chrome/sidebar-placement'
 
 /** How far past the seam a press starts the resize; the visible handle overlays the first 4 px. */
 const RIGHT_SIDEBAR_SEAM_BAND_PX = 8
@@ -33,6 +34,7 @@ export function useRightSidebarSeamBand({
   handleRef: RefObject<HTMLElement | null>
   startResize: (event: React.MouseEvent) => void
 }): SeamBandProps {
+  const sidebarsSwapped = useSidebarsSwapped()
   const pressRef = useRef(false)
   const hotRef = useRef<HTMLElement | null>(null)
   const inBand = (event: React.MouseEvent<HTMLElement>): boolean => {
@@ -47,8 +49,13 @@ export function useRightSidebarSeamBand({
     ) {
       return false
     }
-    const seam = containerRef.current?.getBoundingClientRect().left
-    return seam !== undefined && isInRightSidebarSeamBand(event.clientX, seam)
+    const bounds = containerRef.current?.getBoundingClientRect()
+    if (!bounds) {
+      return false
+    }
+    return sidebarsSwapped
+      ? isInRightSidebarSeamBand(-event.clientX, -bounds.right)
+      : isInRightSidebarSeamBand(event.clientX, bounds.left)
   }
   const setHot = (element: HTMLElement | null, on: boolean): void => {
     if (!element || (hotRef.current === element) === on) {

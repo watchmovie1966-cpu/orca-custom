@@ -66,6 +66,8 @@ desktop.ini
 /cloud/.cache/typecheck/
 /.cache/fixtures/
 /.cache/check-changed.json
+/.cache/custom-tooling/
+/.cache/custom-pnpm-store/
 
 *.log
 *.log.*

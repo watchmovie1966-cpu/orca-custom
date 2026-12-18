@@ -12,8 +12,6 @@ import { cn } from '@/lib/class-names'
 import { appStoreActions } from '@/store/actions'
 import { useTranslate } from '@/i18n/use-translate'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
-import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
-import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
 import { useBotShareReceiveRequest } from '@/components/bots/sharing/bot-share-receive-open'
 import { useHandToBotRequest } from '@/components/bots/hand-to-bot/hand-to-bot-open'
 import { SlackSetupMount } from '@/components/bots/slack/SlackSetupMount'
@@ -27,6 +25,8 @@ import {
   selectRightSidebarActivityBarWidth
 } from '@/components/right-sidebar/layout/right-sidebar-width'
 import { RightSidebarPanelCard } from '@/components/right-sidebar/layout/right-sidebar-panel-card'
+import { useSidebarsSwapped } from './chrome/sidebar-placement'
+import { RightSidebarCloseButton } from '@/components/right-sidebar/layout/RightSidebarCloseButton'
 import {
   RightSidebarResizeHandle,
   useWidthReadout
@@ -100,6 +100,7 @@ export function RightSidebarLoadingFallback({
   onRetry?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const sidebarsSwapped = useSidebarsSwapped()
   const savedWidth = useAppStoreKey('rightSidebarWidth')
   const items = useRightSidebarActivityItems({ rightSidebarOpen: true })
   const { effectiveTab } = useRightSidebarTabSelection(items)
@@ -117,7 +118,6 @@ export function RightSidebarLoadingFallback({
   }, [isFolderWorkspace, onRetry, panel])
   const activityBarPosition = useAppStoreKey('activityBarPosition')
   const setRightSidebarWidth = appStoreActions.setRightSidebarWidth
-  const toggleRightSidebar = appStoreActions.toggleRightSidebar
   const activityBarWidth = selectRightSidebarActivityBarWidth({ activityBarPosition })
   const leftColumnWidth =
     layout.appRailWidth + (layout.showSidebar && layout.sidebarOpen ? layout.sidebarWidth : 0)
@@ -132,7 +132,7 @@ export function RightSidebarLoadingFallback({
     width: panelWidth,
     minWidth: RIGHT_SIDEBAR_MIN_WIDTH,
     maxWidth,
-    deltaSign: -1,
+    deltaSign: sidebarsSwapped ? 1 : -1,
     renderedExtraWidth: activityBarWidth,
     setWidth: setRightSidebarWidth,
     onDraftWidthChange: announceDraftWidth,
@@ -144,17 +144,7 @@ export function RightSidebarLoadingFallback({
       getRightSidebarTabLabel(panel, t))
     : ''
 
-  const closeButton = (
-    <button
-      type="button"
-      className="sidebar-toggle mr-1"
-      onClick={toggleRightSidebar}
-      {...keepPaneFocusPressProps}
-      aria-label={t('auto.components.right.sidebar.index.e8e2e4ce74', 'Toggle right sidebar')}
-    >
-      <SidebarToggleIcon side="right" size={16} />
-    </button>
-  )
+  const closeButton = <RightSidebarCloseButton />
 
   return (
     <div

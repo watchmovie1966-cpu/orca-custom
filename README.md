@@ -1,3 +1,5 @@
+> 本分支包含网页版与 Windows 桌面版的三栏侧栏交换定制。跨电脑继续开发、构建网页和生成 Windows 安装包，请先阅读 [定制开发说明](docs/development-custom.md)。
+
 <h1 align="center">
   <a href="https://orca.dev"><img src="resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca
 </h1>

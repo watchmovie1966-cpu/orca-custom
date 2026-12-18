@@ -80,6 +80,7 @@ export function AppShellLeftColumn({
         key="left-column"
         // Rail pages' ⌘F treats focus left here (rail, list, left titlebar) as page focus.
         data-app-left-column=""
+        data-app-rail-visible={railOn ? '' : undefined}
         data-sidebar-tinted={layout.sidebarOpen && layout.leftSidebarStyle ? '' : undefined}
         className={
           railOn

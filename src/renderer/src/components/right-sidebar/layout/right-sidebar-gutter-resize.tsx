@@ -6,6 +6,7 @@ import {
   type ReactNode,
   type RefObject
 } from 'react'
+import { useSidebarsSwapped } from '@/app-shell/chrome/sidebar-placement'
 
 /** The grab target's width from the seam's outer edge, in CSS px; the panel's padding keeps 4 px clear after it. */
 export const RIGHT_SIDEBAR_GUTTER_TARGET_PX = 10
@@ -53,6 +54,7 @@ function setStripHover(gutter: GutterResize, element: HTMLElement, on: boolean):
 export function useRightSidebarGutterResize<T extends HTMLElement>(
   scrollRef: RefObject<T | null>
 ): GutterResizeProps<T> {
+  const sidebarsSwapped = useSidebarsSwapped()
   const gutter = useContext(GutterResizeContext)
   const hotRef = useRef<T | null>(null)
   const ref = useCallback(
@@ -82,8 +84,12 @@ export function useRightSidebarGutterResize<T extends HTMLElement>(
     if (event.target !== event.currentTarget) {
       return false
     }
-    const seam = gutter.containerRef.current?.getBoundingClientRect().left
-    return seam !== undefined && event.clientX < seam + RIGHT_SIDEBAR_GUTTER_TARGET_PX
+    const bounds = gutter.containerRef.current?.getBoundingClientRect()
+    if (!bounds) {
+      return false
+    }
+    const offset = sidebarsSwapped ? bounds.right - event.clientX : event.clientX - bounds.left
+    return offset >= 0 && offset < RIGHT_SIDEBAR_GUTTER_TARGET_PX
   }
   const setHover = (element: T, on: boolean): void => {
     if ((hotRef.current === element) === on) {
