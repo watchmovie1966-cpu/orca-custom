@@ -68,6 +68,8 @@ desktop.ini
 /.cache/check-changed.json
 /.cache/custom-tooling/
 /.cache/custom-pnpm-store/
+/.cache/vscode-qa/
+*.vsix
 
 *.log
 *.log.*

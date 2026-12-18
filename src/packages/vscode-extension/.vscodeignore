@@ -1,0 +1,6 @@
+**/*.test.cjs
+scripts/**
+node_modules/**
+.vscode/**
+**/*.map
+dist/**/*.map

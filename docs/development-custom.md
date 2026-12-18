@@ -1,6 +1,6 @@
 # Orca 三栏界面定制开发
 
-本分支基于 Orca 1.4.312，基础提交为 `9e391d93703592dabfb638e4a057bd48c2c52d3e`。完整保留上游源码，定制范围是网页版和 Windows 桌面版的左右侧栏交换。
+本分支基于 Orca 1.4.312，基础提交为 `9e391d93703592dabfb638e4a057bd48c2c52d3e`。完整保留上游源码，包含网页版和 Windows 桌面版的左右侧栏交换，以及 VS Code Workbench 原型。
 
 ## 当前功能
 
@@ -39,6 +39,20 @@
 默认读取 `%LOCALAPPDATA%/Programs/orca`；自定义安装位置可以通过当前进程的 `ORCA_INSTALLED_APP_DIR` 指定。脚本会校验版本和运行组件的基础提交，只修改仓库下的生成目录。
 
 输出位于 `dist/custom-windows/installer/Orca-1.4.312-custom-setup.exe`。本地构建不签名、不发布。安装包沿用 Orca 的应用身份和配置位置；需要保留官方安装时，先使用 `dist/custom-windows/Orca-custom-win-x64/` 中的程序在隔离配置下验收。
+
+## VS Code Workbench 原型
+
+源码位于 `src/packages/vscode-extension/`，当前版本为 `0.1.0`。它连接现有的本机 Orca 后端，使用 VS Code 主侧栏显示项目，编辑区承载 Orca 界面，辅助侧栏显示本机工作区文件。
+
+完成根目录依赖安装后，在仓库根目录执行：
+
+```powershell
+node src/packages/vscode-extension/scripts/build.mjs
+node src/packages/vscode-extension/scripts/validate-build.mjs
+node --test src/packages/vscode-extension/security.test.cjs
+```
+
+安全测试也通过独立 GitHub Actions 工作流在 Windows 和 Linux 上执行。详细的 VSIX 打包、安装步骤和本机后端限制，见 [扩展说明](../src/packages/vscode-extension/README.md)。构建生成的 `dist/` 和 VSIX 文件不进入 Git，源码、入口、图标、许可证和验证脚本随提交保留。
 
 ## 已有验证与边界
 

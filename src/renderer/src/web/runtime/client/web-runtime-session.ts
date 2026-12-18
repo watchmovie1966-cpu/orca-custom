@@ -20,6 +20,7 @@ import { webRuntimeCredentialFor } from './web-runtime-credentials'
 import { registerActiveWebEnvironmentReader } from './web-active-environment-ref'
 
 import { translate } from '@/i18n/i18n'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
 
 export const webRuntimeState: {
   activeEnvironment: StoredWebRuntimeEnvironment | null
@@ -111,7 +112,7 @@ export function getClientForEnvironment(
       getPreferredWebRuntimeConnection(environment),
       {
         credential: credentialFor(environment),
-        allowKeyMigration: true,
+        allowKeyMigration: !isVSCodeClient(),
         status: {
           environmentId: environment.id,
           pairingRevision: environment.pairingRevision ?? environment.createdAt,

@@ -16,6 +16,7 @@ import { useAppStore } from '@/store'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { isWebClientLocation } from '../platform/web-client-location'
+import { isVSCodeClient } from '../platform/vscode-client'
 import { isPairedWebClientWindow } from '../chrome/desktop-window-chrome'
 import { isAppRailIntroAudience } from '../../components/app-rail/intro/app-rail-intro-audience'
 import { openAppRailIntro } from '../../components/app-rail/intro/app-rail-intro-actions'
@@ -134,7 +135,7 @@ export function useOnboardingAndFeatureTips() {
   }, [actions, persistedUIReady])
 
   useEffect(() => {
-    if (!isMainWindow()) {
+    if (!isMainWindow() || isVSCodeClient()) {
       return
     }
     if (persistedUIReady && settings?.experimentalAppRail === true) {

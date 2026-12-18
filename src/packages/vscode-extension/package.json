@@ -1,0 +1,167 @@
+{
+  "name": "orca-workbench",
+  "displayName": "Orca Workbench 原型",
+  "version": "0.1.0",
+  "description": "连接本机 Orca 后端，在 VS Code 主侧栏、编辑区和辅助侧栏使用 Orca。",
+  "categories": [
+    "Other"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/watchmovie1966-cpu/orca-custom.git",
+    "directory": "src/packages/vscode-extension"
+  },
+  "publisher": "orca-local",
+  "main": "./extension.cjs",
+  "scripts": {
+    "vscode:prepublish": "node scripts/validate-build.mjs",
+    "build": "node scripts/build.mjs",
+    "test:security": "node --test security.test.cjs"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "orca.openWorkbench",
+        "title": "Orca: 打开三栏工作区",
+        "icon": "$(layout)"
+      },
+      {
+        "command": "orca.connectLocal",
+        "title": "Orca: 连接本机后端",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "orca.connectPairing",
+        "title": "Orca: 使用配对链接连接"
+      },
+      {
+        "command": "orca.disconnect",
+        "title": "Orca: 断开连接"
+      },
+      {
+        "command": "orca.refresh",
+        "title": "Orca: 刷新项目和文件",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "orca.openWorkspace",
+        "title": "Orca: 选择工作区"
+      },
+      {
+        "command": "orca.openFile",
+        "title": "Orca: 打开文件"
+      },
+      {
+        "command": "orca.newTerminal",
+        "title": "Orca: 新建 VS Code 终端"
+      },
+      {
+        "command": "orca.diagnostics",
+        "title": "Orca: 查看连接诊断"
+      },
+      {
+        "command": "orca.settings",
+        "title": "Orca: 插件设置"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "orcaNavigation",
+          "title": "Orca",
+          "icon": "media/orca.svg"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "orcaTools",
+          "title": "Orca 工具",
+          "icon": "media/orca.svg"
+        }
+      ]
+    },
+    "views": {
+      "orcaNavigation": [
+        {
+          "id": "orca.projects",
+          "name": "项目与工作区"
+        }
+      ],
+      "orcaTools": [
+        {
+          "id": "orca.files",
+          "name": "工作区文件"
+        },
+        {
+          "id": "orca.connection",
+          "name": "连接与工具"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "orca.projects",
+        "contents": "连接现有 Orca 后端，复用项目、会话和 Agent。\n[连接本机 Orca](command:orca.connectLocal)\n[使用配对链接](command:orca.connectPairing)",
+        "when": "!orca.connected"
+      },
+      {
+        "view": "orca.projects",
+        "contents": "后端还没有项目。在 Orca 中添加项目后刷新。\n[刷新](command:orca.refresh)",
+        "when": "orca.connected"
+      },
+      {
+        "view": "orca.files",
+        "contents": "在左侧 Orca 项目中选择工作区，文件将在 VS Code 原生编辑器中打开。"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "orca.refresh",
+          "when": "view == orca.projects || view == orca.files",
+          "group": "navigation"
+        },
+        {
+          "command": "orca.openWorkbench",
+          "when": "view == orca.projects",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Orca Workbench",
+      "properties": {
+        "orca.cliPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Orca CLI 原生可执行文件的绝对路径。留空时自动查找标准安装位置。Windows 请选择 orca.exe。"
+        },
+        "orca.backendDataPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "可选的 Orca 后端数据目录。通常留空；用于连接使用独立数据目录运行的本机后端。"
+        }
+      }
+    }
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "ui"
+  ],
+  "engines": {
+    "vscode": "^1.151.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  }
+}

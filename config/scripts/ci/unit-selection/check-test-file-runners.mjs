@@ -17,6 +17,12 @@ const TEST_FILE_NAME = /\.(?:test|spec|e2e|bench)\.[cm]?[jt]sx?$/
 // Mirror literals must appear in runner sources; list manual rows each run so their lack of CI remains visible.
 const NON_UNIT_TEST_RUNNERS = [
   {
+    name: 'VS Code extension security (Node)',
+    include: ['src/packages/vscode-extension/security.test.cjs'],
+    sources: ['.github/workflows/vscode-extension-security.yml'],
+    mirrors: ['node --test src/packages/vscode-extension/security.test.cjs']
+  },
+  {
     name: 'Playwright e2e',
     include: ['tests/e2e/**/*.spec.ts'],
     sources: ['tests/playwright.config.ts'],

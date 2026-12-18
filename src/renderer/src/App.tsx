@@ -16,6 +16,7 @@ import WorktreeBaseFallbackDialog from './components/sidebar/workspace-creation/
 import AccountSwitchDialog from './components/provider-accounts/account-switch/AccountSwitchDialog'
 import { UnreadDockBadgeSync } from './attention/unread/UnreadDockBadgeSync'
 import { isWebClientLocation } from './app-shell/platform/web-client-location'
+import { isVSCodeClient } from './app-shell/platform/vscode-client'
 import { AppBackgroundServices } from './app-shell/AppBackgroundServices'
 import { AppRootSurfaces } from './app-shell/AppRootSurfaces'
 import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
@@ -202,7 +203,9 @@ function App(): React.JSX.Element {
           <PinnedTabCloseDialog />
           <RunningTerminalCloseDialog />
           {/* Mount last: key owners run in registration order, and the global handler must follow them. */}
-          <AppGlobalKeybindings layout={layout} floatingWorkspace={floatingWorkspace} />
+          {!isVSCodeClient() && (
+            <AppGlobalKeybindings layout={layout} floatingWorkspace={floatingWorkspace} />
+          )}
         </>
       )}
       {/* Electron drag hit-testing follows DOM order, ignoring z-index; render Linux controls last to keep them clickable. */}

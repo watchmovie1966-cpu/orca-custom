@@ -1,0 +1,33 @@
+name: VS Code extension security
+
+on:
+  push:
+    branches: [main, ui/customize-1.4.312]
+    paths:
+      - src/packages/vscode-extension/**
+      - .github/workflows/vscode-extension-security.yml
+  pull_request:
+    paths:
+      - src/packages/vscode-extension/**
+      - .github/workflows/vscode-extension-security.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: src/packages/vscode-extension
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node --test src/packages/vscode-extension/security.test.cjs

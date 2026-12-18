@@ -1,4 +1,4 @@
-> 本分支包含网页版与 Windows 桌面版的三栏侧栏交换定制。跨电脑继续开发、构建网页和生成 Windows 安装包，请先阅读 [定制开发说明](docs/development-custom.md)。
+> 本分支包含网页版与 Windows 桌面版的三栏侧栏交换定制，以及 [VS Code Workbench 原型](src/packages/vscode-extension/README.md)。跨电脑继续开发和构建，请先阅读 [定制开发说明](docs/development-custom.md)。Windows 安装包可从 [Releases](https://github.com/watchmovie1966-cpu/orca-custom/releases) 下载。
 
 <h1 align="center">
   <a href="https://orca.dev"><img src="resources/build/icon.png" alt="Orca" width="64" valign="middle" /></a> Orca

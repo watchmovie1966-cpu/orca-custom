@@ -5,6 +5,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-capture'
 import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending-worktree-creation'
 import { showsFloatingRightSidebarToggle } from '@/components/right-sidebar/visibility/right-sidebar-visibility'
+import { isVSCodeClient } from './platform/vscode-client'
 import { RightSidebar } from '@/components/right-sidebar/right-sidebar-preload'
 import Sidebar from '../components/sidebar/index'
 import { AppRail } from '../components/app-rail/AppRail'
@@ -197,7 +198,7 @@ export function AppWorkspaceShell(props: {
         {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
         <div className="flex flex-col flex-1 min-w-0 min-h-0" data-workspace-shell-column="">
           {/* Workspace tab groups reach the top; other pages retain the titlebar. */}
-          {!layout.leftTitlebarChromeLayout.shouldMount ? (
+          {!isVSCodeClient() && !layout.leftTitlebarChromeLayout.shouldMount ? (
             <div className="titlebar">
               <div
                 className="flex items-center shrink-0 mr-2"
@@ -245,7 +246,7 @@ export function AppWorkspaceShell(props: {
               {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
               <div className="relative flex flex-1 min-w-0 min-h-0 overflow-clip">
                 {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
-                {showsFloatingRightSidebarToggle(layout) && (
+                {!isVSCodeClient() && showsFloatingRightSidebarToggle(layout) && (
                   <div
                     className="absolute top-0 z-10 flex h-(--app-header-height) items-center [-webkit-app-region:no-drag]"
                     style={{

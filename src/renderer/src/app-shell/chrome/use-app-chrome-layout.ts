@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { isVSCodeClient } from '../platform/vscode-client'
 import { getExplorerTreeView } from '@/store/slices/right-sidebar/right-sidebar-route'
 import { useShallow } from '@/store/shallow'
 import { SYNC_FIT_PANES_EVENT } from '@/constants/terminal'
@@ -30,6 +31,7 @@ export type AppChromeLayout = ReturnType<typeof useAppChromeLayout>
 
 /** Derive titlebar, tab-strip ownership and surface mount decisions from store state. */
 export function useAppChromeLayout() {
+  const vscodeClient = isVSCodeClient()
   const workspaceWindowMode = isSingleWorkspaceWindow()
   const botWindowMode = isBotWindow()
   const activeView = useAppStoreKey('activeView')
@@ -39,8 +41,9 @@ export function useAppChromeLayout() {
   const sidebarWidth = sidebarWidthForPlacement(savedSidebarWidth, sidebarsSwapped)
   // With the rail on, a rail page fills the width: the list collapses for layout only and the saved state is kept.
   const listHiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
-  const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage
-  const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
+  const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage && !vscodeClient
+  const savedRightSidebarOpen = useAppStoreKey('rightSidebarOpen')
+  const rightSidebarOpen = savedRightSidebarOpen && !vscodeClient
   const rightSidebarTab = useAppStoreKey('rightSidebarTab')
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
   const isFullScreen = useAppStoreKey('isFullScreen')
@@ -59,10 +62,10 @@ export function useAppChromeLayout() {
       leftSidebarTintOpacity: s.settings?.leftSidebarTintOpacity
     }))
   )
-  const appRailVisible = useAppStore(selectAppRailVisible) && !workspaceWindowMode
+  const appRailVisible = useAppStore(selectAppRailVisible) && !workspaceWindowMode && !vscodeClient
   // Zero while the rail auto-hides: it floats over the content instead of taking a column.
   const rawAppRailWidth = useAppStore(selectAppRailWidth)
-  const appRailWidth = workspaceWindowMode ? 0 : rawAppRailWidth
+  const appRailWidth = workspaceWindowMode || vscodeClient ? 0 : rawAppRailWidth
   const activePendingCreationId = useAppStoreKey('activePendingCreationId')
   // Booleans only: App owns this hook, and raw active ids would re-render the whole app on every workspace switch.
   const { hasActiveWorktree, hasTabBar, activeTabCanExpand, effectiveActiveTabExpanded } =
@@ -117,7 +120,7 @@ export function useAppChromeLayout() {
   const workspaceChromeActive =
     activeView === 'terminal' && hasActiveWorktree && !creationLayoutActive
   // Activity/Space own full pages and hide the workspace sidebar; popped-out windows show a scoped sidebar.
-  const showSidebar = showsWorkspaceSidebarForView(activeView)
+  const showSidebar = showsWorkspaceSidebarForView(activeView) && !vscodeClient
   // Tasks/Landing keep sidebar-width chrome when open; creation suppresses stacked chrome.
   const stackedSidebarOpen =
     !workspaceChromeActive && !creationLayoutActive && showSidebar && sidebarOpen
@@ -168,9 +171,9 @@ export function useAppChromeLayout() {
     0,
     collapsedSidebarHeaderWidth - appRailWidth
   )
-  const showRightSidebarControls = canShowRightSidebarForView(activeView)
+  const showRightSidebarControls = canShowRightSidebarForView(activeView) && !vscodeClient
   const showTitlebarExpandButton = workspaceChromeActive && !hasTabBar && effectiveActiveTabExpanded
-  const statusBarShown = statusBarVisible && !workspaceWindowMode
+  const statusBarShown = statusBarVisible && !workspaceWindowMode && !vscodeClient
 
   return useMemo(
     () => ({
