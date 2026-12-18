@@ -16,6 +16,8 @@ import type {
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { claimWindowItem, releaseWindowItem } from './window-ownership-rpc'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
+import { moveSessionToVSCodeEditor } from '@/web/vscode/move-session-to-editor'
 
 const LOCAL_TARGET: RuntimeClientTarget = { kind: 'local' }
 const NO_SPLIT_WINDOWS: readonly WorkspaceSplitWindow[] = []
@@ -118,6 +120,9 @@ export async function moveTabToNewWindow(
   tabId: string,
   dropPoint?: WindowDropPoint
 ): Promise<ClaimResult> {
+  if (isVSCodeClient()) {
+    return moveSessionToVSCodeEditor(workspace, tabId)
+  }
   const item: TabWindowItem = { kind: 'tab', ...workspace, tabId }
   return await callRuntimeRpc<ClaimResult>(LOCAL_TARGET, 'window.claim', {
     item,

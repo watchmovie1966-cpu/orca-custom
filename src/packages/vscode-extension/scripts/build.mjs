@@ -3,8 +3,12 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { appendBuildOldSpaceOption } from '../../../../config/scripts/tool-invocation/node-old-space-limit.mjs'
 import { withRolldownThreadLimit } from '../../../../config/scripts/tool-invocation/rolldown-thread-limit.mjs'
+import { buildWindowsLauncher } from './windows-launcher.mjs'
+import { buildHostServices } from './host-services.mjs'
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url))
+await buildWindowsLauncher()
+await buildHostServices()
 const result = spawnSync(
   process.execPath,
   [

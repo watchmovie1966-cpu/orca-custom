@@ -1,4 +1,5 @@
 import { isBotChatTab } from '@/components/bots/bot-workspace'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
 import { useAppStore } from '@/store/index'
 import { ownWorkspaceEntries } from '@/lib/workspace/ownership/own-workspace-entries'
 import { isDesktopCreatedTabInFrameDrawnServerWorkspace } from '@/store/workspace-layout/frames/frame-drawn-desktop-created-tabs'
@@ -67,12 +68,22 @@ export function buildTabWindowMenuModel(
   // A desktop-only tab in a server-drawn workspace is not in main's layout, so main cannot move it.
   if (
     scope === 'tab' &&
-    (!tabId || isDesktopCreatedTabInFrameDrawnServerWorkspace(worktreeId, tabId))
+    (!tabId ||
+      (!isVSCodeClient() && isDesktopCreatedTabInFrameDrawnServerWorkspace(worktreeId, tabId)))
   ) {
     return null
   }
   // B7: a bot's locked Home tab stays in the home's window; popping out the bot moves it instead.
   const workspaceTabs = state.unifiedTabsByWorktree[worktreeId] ?? []
+  if (
+    isVSCodeClient() &&
+    (scope !== 'tab' ||
+      !workspaceTabs.some(
+        (tab) => tab.id === tabId && tab.contentType === 'agent-session' && tab.agentSessionAgent
+      ))
+  ) {
+    return null
+  }
   if (scope === 'tab') {
     const targetTab = workspaceTabs.find((candidate) => candidate.id === tabId)
     if (targetTab && isBotChatTab(targetTab, state)) {

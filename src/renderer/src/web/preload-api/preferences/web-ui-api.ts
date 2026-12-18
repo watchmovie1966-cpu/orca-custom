@@ -3,6 +3,7 @@ import { savePastedTextAsWebAgentSessionAttachment } from '../agents/web-pasted-
 import { createWebExplorerRootSync } from '../workspaces/web-explorer-root-sync'
 import { createWebJiraFilterStateApi } from '../jira/web-jira-filter-state-api'
 import { WEB_PENDING_LINK_API } from './web-pending-link-api'
+import { writeVSCodeClipboardFile } from '../../vscode/native-clipboard'
 import { createWebUiNativeWindowApi } from './web-ui-native-window'
 import type { PreloadApi } from '../../../../../preload/api-types'
 import {
@@ -182,7 +183,7 @@ export function createWebUiApi(): WebUiApi {
     writeSelectionClipboardText: () =>
       Promise.reject(new Error('Selection clipboard is unavailable in the web client')),
     writeClipboardImage: writeWebClipboardImage,
-    writeClipboardFile: () => Promise.resolve({ ok: false, reason: 'unsupported-platform' }),
+    writeClipboardFile: writeVSCodeClipboardFile,
     performNativePaste: () => {
       document.execCommand?.('paste')
     },

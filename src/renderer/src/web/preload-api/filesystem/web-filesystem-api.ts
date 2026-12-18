@@ -29,6 +29,8 @@ import {
   resolveRuntimeFilePath
 } from '../workspaces/web-runtime-worktree-catalog'
 import { noopUnsubscribe } from '../web-storage'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
+import { requestVSCodeHost } from '../../vscode/host-bridge'
 import {
   abortWebAgentSessionAttachmentUpload,
   onWebAgentSessionAttachmentUploadProgress,
@@ -39,7 +41,10 @@ export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
   const searches = new Map<string, AbortController>()
   const grantRuntimeFilePreview = createWebRuntimeFilePreviewGrant()
   return {
-    prepareDroppedPaths: async () => {
+    prepareDroppedPaths: async (request) => {
+      if (isVSCodeClient()) {
+        return requestVSCodeHost('prepareDroppedPaths', { ...request, ownerHostId: 'local' })
+      }
       throw new Error('Preparing dropped file paths is not supported in the web client')
     },
     // Browser files have no local path to convert; they attach as they are.

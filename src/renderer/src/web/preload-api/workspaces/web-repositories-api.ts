@@ -14,6 +14,8 @@ import {
   requireActiveEnvironment
 } from '../../runtime/client/web-runtime-session'
 import { noopUnsubscribe } from '../web-storage'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
+import { pickVSCodeDirectories } from '../../vscode/native-shell'
 
 export function createReposApi(): NonNullable<Partial<PreloadApi>['repos']> {
   return {
@@ -49,9 +51,12 @@ export function createReposApi(): NonNullable<Partial<PreloadApi>['repos']> {
       })
       return withRuntimeRepoOwner(owned.result.repo, owned.hostId)
     },
-    pickFolder: () => Promise.resolve(null),
-    pickFolders: () => Promise.resolve([]),
-    pickDirectory: () => Promise.resolve(null),
+    pickFolder: async () =>
+      isVSCodeClient() ? ((await pickVSCodeDirectories())[0] ?? null) : null,
+    pickFolders: () =>
+      isVSCodeClient() ? pickVSCodeDirectories(undefined, true) : Promise.resolve([]),
+    pickDirectory: async () =>
+      isVSCodeClient() ? ((await pickVSCodeDirectories())[0] ?? null) : null,
     clone: async ({ url, destination, folderName }) => {
       invalidateRuntimeWorktreeCaches()
       const owned = await callRuntimeResultWithOwner<{ repo: Repo }>(

@@ -2,10 +2,10 @@ import { useAppStore } from '@/store/index'
 import { getWindowsPathAccess } from '@/lib/files/os-open/windows-path-access'
 import { browseRuntimeServerDirectory } from '@/runtime/files/reads/runtime-server-directory-browser'
 import {
-  LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
+import { isVSCodeLocalHost } from '@/app-shell/platform/vscode-client'
 import type { WslHostWindowsDriveRefusal } from '../../../../../../shared/remote-runtime/wsl-hosts/wsl-host-windows-drive-refusal'
 import type {
   AddProjectMenuAction,
@@ -41,7 +41,7 @@ export async function launchAddProjectMenuAction({
   }
 
   const parsedHost = parseExecutionHostId(hostId)
-  if (parsedHost?.kind === 'local') {
+  if (parsedHost?.kind === 'local' || isVSCodeLocalHost(hostId)) {
     const paths = await window.api.repos.pickFolders()
     if (paths.length === 0) {
       return
@@ -50,7 +50,7 @@ export async function launchAddProjectMenuAction({
       id: allocateEntryRequestId(),
       kind: 'picked-local-paths',
       paths,
-      hostId: LOCAL_EXECUTION_HOST_ID
+      hostId
     })
     return
   }

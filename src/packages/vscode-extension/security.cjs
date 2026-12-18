@@ -1,6 +1,5 @@
-const path = require('node:path')
-const fs = require('node:fs/promises')
 const { createHash } = require('node:crypto')
+const path = require('node:path')
 
 function parsePairing(input) {
   if (typeof input !== 'string' || input.length > 32768) {
@@ -50,20 +49,76 @@ function parsePairing(input) {
   }
 }
 
-function pathKey(value) {
-  return process.platform === 'win32' ? path.resolve(value).toLowerCase() : path.resolve(value)
+function parseExternalUrl(value) {
+  if (typeof value !== 'string' || value.length > 32768) {
+    throw new Error('链接无效。')
+  }
+  const url = new URL(value)
+  if (!['http:', 'https:', 'mailto:'].includes(url.protocol) || url.username || url.password) {
+    throw new Error('仅支持网页或邮件链接。')
+  }
+  return url.href
 }
 
-async function resolveWorkspaceFile(root, candidate) {
-  if (typeof candidate !== 'string' || !path.isAbsolute(candidate)) {
-    throw new Error('需要工作区内的绝对路径。')
+function parseLocalPath(value, platform = process.platform) {
+  if (
+    typeof value !== 'string' ||
+    !value ||
+    value.length > 32768 ||
+    [...value].some((character) => character.charCodeAt(0) < 32)
+  ) {
+    throw new Error('本机文件路径无效。')
   }
-  const [realRoot, realFile] = await Promise.all([fs.realpath(root), fs.realpath(candidate)])
-  const relative = path.relative(realRoot, realFile)
-  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-    throw new Error('文件不在所选工作区内。')
+  if (platform === 'win32') {
+    if (
+      !/^(?:[a-z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+)/i.test(value) ||
+      /^\\\\[?.][\\/]/.test(value) ||
+      /[:<>"|?*]/.test(value.replace(/^[a-z]:/i, '')) ||
+      value.split(/[\\/]/).some((part) => part !== '.' && part !== '..' && /[. ]$/.test(part))
+    ) {
+      throw new Error('需要完整的 Windows 文件路径。')
+    }
+    return path.win32.normalize(value)
   }
-  return realFile
+  if (!path.posix.isAbsolute(value)) {
+    throw new Error('需要绝对文件路径。')
+  }
+  return path.posix.normalize(value)
 }
 
-module.exports = { parsePairing, pathKey, resolveWorkspaceFile }
+function assertLocalOwner(ownerHostId, environmentId) {
+  if (ownerHostId !== 'local' && ownerHostId !== `runtime:${encodeURIComponent(environmentId)}`) {
+    const error = new Error('此文件属于其他主机，无法在本机打开。')
+    error.code = 'REMOTE_PATH'
+    throw error
+  }
+}
+
+function parseOpenResourceUri(uri, scheme) {
+  if (
+    uri.scheme !== scheme ||
+    uri.authority !== 'orca-local.orca-workbench' ||
+    uri.path !== '/open' ||
+    uri.fragment
+  ) {
+    throw new Error('Orca 打开链接无效。')
+  }
+  const params = new URLSearchParams(uri.query)
+  const encoded = params.get('path64')
+  if (params.size !== 1 || !encoded || !/^[\w-]+$/.test(encoded)) {
+    throw new Error('Orca 打开链接缺少文件路径。')
+  }
+  const decoded = Buffer.from(encoded, 'base64url').toString('utf8')
+  if (Buffer.from(decoded, 'utf8').toString('base64url') !== encoded) {
+    throw new Error('Orca 文件路径编码无效。')
+  }
+  return parseLocalPath(decoded)
+}
+
+module.exports = {
+  parsePairing,
+  parseExternalUrl,
+  parseLocalPath,
+  assertLocalOwner,
+  parseOpenResourceUri
+}

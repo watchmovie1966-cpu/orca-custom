@@ -1,9 +1,96 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs/promises')
-const os = require('node:os')
-const path = require('node:path')
-const { parsePairing, resolveWorkspaceFile } = require('./security.cjs')
+const {
+  parsePairing,
+  parseExternalUrl,
+  parseLocalPath,
+  assertLocalOwner,
+  parseOpenResourceUri
+} = require('./security.cjs')
+
+test('webview external links cannot invoke commands or local executables', () => {
+  assert.equal(parseExternalUrl('https://example.com/docs'), 'https://example.com/docs')
+  assert.equal(parseExternalUrl('http://localhost:3000'), 'http://localhost:3000/')
+  assert.equal(parseExternalUrl('mailto:dev@example.com'), 'mailto:dev@example.com')
+  for (const value of [
+    'command:workbench.action.terminal.new',
+    'file:///C:/Windows/System32/cmd.exe',
+    'vscode://publisher.extension/run',
+    'javascript:alert(1)',
+    'data:text/html,test',
+    'https://user:secret@example.com/',
+    null
+  ]) {
+    assert.throws(() => parseExternalUrl(value))
+  }
+})
+
+test('native file operations accept only fully qualified ordinary paths', () => {
+  assert.equal(
+    parseLocalPath('D:\\项目 空格\\a & # %20.txt', 'win32'),
+    'D:\\项目 空格\\a & # %20.txt'
+  )
+  assert.equal(
+    parseLocalPath('\\\\server\\share\\file.txt', 'win32'),
+    '\\\\server\\share\\file.txt'
+  )
+  assert.equal(parseLocalPath('/tmp/example', 'linux'), '/tmp/example')
+  for (const value of [
+    'file:///C:/test.txt',
+    'command:run',
+    'C:relative',
+    '\\root-relative',
+    '\\\\?\\C:\\test',
+    '\\\\.\\pipe\\test',
+    'C:\\file.txt:stream',
+    'C:\\file.exe ',
+    'C:\\file\nname',
+    '../file'
+  ]) {
+    assert.throws(() => parseLocalPath(value, 'win32'))
+  }
+  assert.throws(() => parseLocalPath('relative', 'linux'))
+})
+
+test('native ownership never aliases another runtime or SSH host to this computer', () => {
+  assert.doesNotThrow(() => assertLocalOwner('local', 'paired-runtime'))
+  assert.doesNotThrow(() => assertLocalOwner('runtime:paired-runtime', 'paired-runtime'))
+  for (const owner of [
+    'runtime:other',
+    'ssh:host',
+    'unresolved',
+    null,
+    'runtime:paired-runtime%00'
+  ]) {
+    assert.throws(() => assertLocalOwner(owner, 'paired-runtime'))
+  }
+})
+
+test('Explorer URI paths survive Chinese, spaces, fragments, percent and ampersand literally', () => {
+  const path =
+    process.platform === 'win32'
+      ? 'D:\\项目 空格\\a & # %20 +.txt'
+      : '/tmp/项目 空格/a & # %20 +.txt'
+  const uri = {
+    scheme: 'vscode',
+    authority: 'orca-local.orca-workbench',
+    path: '/open',
+    query: `path64=${Buffer.from(path).toString('base64url')}`,
+    fragment: ''
+  }
+  assert.equal(parseOpenResourceUri(uri, 'vscode'), path)
+  for (const changes of [
+    { authority: 'other.extension' },
+    { scheme: 'command' },
+    { path: '/run' },
+    { fragment: 'extra' },
+    { query: `${uri.query}&path64=other` },
+    { query: 'path64=%%%25' },
+    { query: 'path64=Yw' }
+  ]) {
+    assert.throws(() => parseOpenResourceUri({ ...uri, ...changes }, 'vscode'))
+  }
+})
 
 test('only loopback runtime offers can authorize this local-file prototype', () => {
   const offer = {
@@ -34,35 +121,5 @@ test('only loopback runtime offers can authorize this local-file prototype', () 
     { publicKeyB64: 'invalid' }
   ]) {
     assert.throws(() => parsePairing(encode(changes)))
-  }
-})
-
-test('native file access rejects traversal, sibling-prefix and symlink escapes', async () => {
-  const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'orca-vscode-boundary-'))
-  try {
-    const root = path.join(temporary, 'workspace')
-    const outside = path.join(temporary, 'workspace-other')
-    await fs.mkdir(root)
-    await fs.mkdir(outside)
-    await fs.writeFile(path.join(root, 'readme.md'), 'fixture')
-    await fs.writeFile(path.join(outside, 'private.md'), 'outside')
-    await fs.symlink(
-      outside,
-      path.join(root, 'escape'),
-      process.platform === 'win32' ? 'junction' : 'dir'
-    )
-    assert.equal(
-      await resolveWorkspaceFile(root, path.join(root, 'readme.md')),
-      await fs.realpath(path.join(root, 'readme.md'))
-    )
-    for (const candidate of [
-      path.join(root, '..', 'workspace-other', 'private.md'),
-      path.join(root, 'escape', 'private.md')
-    ]) {
-      await assert.rejects(resolveWorkspaceFile(root, candidate), /文件不在所选工作区内/)
-    }
-    await assert.rejects(resolveWorkspaceFile(root, '../private.md'))
-  } finally {
-    await fs.rm(temporary, { recursive: true, force: true })
   }
 })

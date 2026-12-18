@@ -9,3 +9,8 @@ if (!scripts.length) {
 for (const [, resource] of scripts) {
   await stat(new URL(resource, root))
 }
+if (process.platform === 'win32') {
+  await stat(new URL('../dist/windows/orca-workbench-open.exe', import.meta.url))
+  await stat(new URL('../dist/windows/orca-native-host.exe', import.meta.url))
+}
+await stat(new URL('../dist/host-services.cjs', import.meta.url))

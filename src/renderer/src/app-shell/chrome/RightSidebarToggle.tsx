@@ -12,6 +12,22 @@ import { useBotForWorkspace } from '../../components/bots/bot-workspace'
 import { useBotNeedsYouCount, useBotNow } from '../../components/bots/use-bot-now'
 import { appStoreActions } from '@/store/actions'
 import { useSidebarsSwapped } from './sidebar-placement'
+import { cn } from '@/lib/class-names'
+
+export function RightSidebarToggleSpacer({ className }: { className?: string }): React.JSX.Element {
+  const swapped = useSidebarsSwapped()
+  return (
+    <div
+      className={cn('shrink-0 [-webkit-app-region:no-drag]', className)}
+      style={{
+        width: swapped
+          ? 'calc(40px + var(--window-controls-leading-width, 0px))'
+          : 'calc(40px + var(--window-controls-width, 0px))',
+        order: swapped ? -1 : undefined
+      }}
+    />
+  )
+}
 
 export const RightSidebarToggle = memo(function RightSidebarToggle(): React.JSX.Element {
   const t = useTranslate()

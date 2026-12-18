@@ -3,6 +3,8 @@
 import { useEffect } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { CollapsedSidebarHeaderSpacer } from '@/app-shell/chrome/CollapsedSidebarHeaderSpacer'
+import { RightSidebarToggleSpacer } from '@/app-shell/chrome/RightSidebarToggle'
+import { useSidebarsSwapped } from '@/app-shell/chrome/sidebar-placement'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -33,6 +35,7 @@ export function TeammateViewingRow({
   const name = useViewedTeammateName(view)
   const sidebarOpen = useAppStoreKey('sidebarOpen')
   const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
+  const swapped = useSidebarsSwapped()
   useEffect(() => {
     if (!home) {
       return undefined
@@ -55,7 +58,9 @@ export function TeammateViewingRow({
     >
       {/* Same spacers the top strip keeps: the floating sidebar toggles stay clickable. */}
       {sidebarOpen ? null : (
-        <CollapsedSidebarHeaderSpacer className="-ml-3 [-webkit-app-region:no-drag]" />
+        <CollapsedSidebarHeaderSpacer
+          className={`${swapped ? '-mr-1.5' : '-ml-3'} [-webkit-app-region:no-drag]`}
+        />
       )}
       <ConnectorAvatar avatarUrl={null} name={name} className="size-4" />
       <p className="m-0 min-w-0 flex-1 truncate font-medium text-foreground">
@@ -75,7 +80,7 @@ export function TeammateViewingRow({
         <TooltipContent>{t('bots.people.backTip', 'Back (Esc)')}</TooltipContent>
       </Tooltip>
       {rightSidebarOpen ? null : (
-        <div className="w-[calc(40px+var(--window-controls-width,0px))] shrink-0 [-webkit-app-region:no-drag]" />
+        <RightSidebarToggleSpacer className={swapped ? '-ml-3' : undefined} />
       )}
     </div>
   )

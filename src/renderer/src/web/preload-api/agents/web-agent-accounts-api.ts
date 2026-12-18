@@ -5,6 +5,8 @@ import type {
   CodexRateLimitAccountsState
 } from '../../../../../shared/agent-accounts/managed-account-types'
 import { callRuntimeResult } from '../../runtime/client/web-runtime-calls'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
+import { requestVSCodeHost } from '../../vscode/host-bridge'
 import { fetchAccountsSnapshot } from './web-rate-limits-api'
 import { renameUnsupportedOnOldHost } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 
@@ -149,9 +151,24 @@ function rejectHostOnlySignIn(): Promise<never> {
 export function createClaudeAccountsApi(): PreloadApi['claudeAccounts'] {
   return {
     list: async () => (await fetchAccountsSnapshot(false)).claude,
-    add: rejectHostOnlySignIn,
-    cancelPendingLogin: () => Promise.resolve(false),
-    reauthenticate: rejectHostOnlySignIn,
+    add: async (args) => {
+      if (!isVSCodeClient()) {
+        return rejectHostOnlySignIn()
+      }
+      await requestVSCodeHost('accountSignIn', { provider: 'claude', ...args })
+      return (await fetchAccountsSnapshot(false)).claude
+    },
+    cancelPendingLogin: () =>
+      isVSCodeClient()
+        ? requestVSCodeHost('cancelAccountSignIn', { provider: 'claude' })
+        : Promise.resolve(false),
+    reauthenticate: async (args) => {
+      if (!isVSCodeClient()) {
+        return rejectHostOnlySignIn()
+      }
+      await requestVSCodeHost('accountSignIn', { provider: 'claude', ...args })
+      return (await fetchAccountsSnapshot(false)).claude
+    },
     waitForSignInLink: () => Promise.resolve(null),
     remove: ({ accountId }) =>
       callRuntimeResult<ClaudeRateLimitAccountsState>(
@@ -192,12 +209,27 @@ export function createClaudeAccountsApi(): PreloadApi['claudeAccounts'] {
 export function createCodexAccountsApi(): PreloadApi['codexAccounts'] {
   return {
     list: async () => (await fetchAccountsSnapshot(false)).codex,
-    add: rejectHostOnlySignIn,
-    cancelPendingLogin: () => Promise.resolve(false),
+    add: async (args) => {
+      if (!isVSCodeClient()) {
+        return rejectHostOnlySignIn()
+      }
+      await requestVSCodeHost('accountSignIn', { provider: 'codex', ...args })
+      return (await fetchAccountsSnapshot(false)).codex
+    },
+    cancelPendingLogin: () =>
+      isVSCodeClient()
+        ? requestVSCodeHost('cancelAccountSignIn', { provider: 'codex' })
+        : Promise.resolve(false),
     // Host browser owns login; web has no pending URL or changes to publish.
     getPendingLoginUrl: () => Promise.resolve(null),
     onPendingLoginUrlChanged: () => () => {},
-    reauthenticate: rejectHostOnlySignIn,
+    reauthenticate: async (args) => {
+      if (!isVSCodeClient()) {
+        return rejectHostOnlySignIn()
+      }
+      await requestVSCodeHost('accountSignIn', { provider: 'codex', ...args })
+      return (await fetchAccountsSnapshot(false)).codex
+    },
     remove: ({ accountId }) =>
       callRuntimeResult<CodexRateLimitAccountsState>(
         'accounts.removeCodex',

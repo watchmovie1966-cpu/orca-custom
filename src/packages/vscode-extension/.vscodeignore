@@ -1,4 +1,6 @@
 **/*.test.cjs
+**/*.test.mjs
+services/**
 scripts/**
 node_modules/**
 .vscode/**

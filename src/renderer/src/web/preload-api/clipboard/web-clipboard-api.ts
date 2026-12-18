@@ -1,4 +1,6 @@
 import { holdBrowserAttachmentFiles } from '@/lib/files/drop/browser-attachment-files'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
+import { requestVSCodeHost } from '../../vscode/host-bridge'
 import { seedCommittedAttachmentImageBlob } from '@/components/editor/document-images/local-image-src-seed'
 import { captureRuntimeEnvironmentRequestRevision } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
 import { generatedNoteImageRowsDecode } from '../../../../../shared/native-chat/media-notes/generated-note-image-rows'
@@ -23,6 +25,7 @@ import { assertClipboardTextWriteWithinLimitWithYield } from '../../../../../sha
 import { blobToBase64, convertImageBlobToPng } from '@/lib/clipboard/images/image-blob-png'
 import { copyClipboardTextViaExecCommand } from './web-clipboard-copy-fallback'
 import { callRuntimeEnvelope, callRuntimeResult } from '../../runtime/client/web-runtime-calls'
+import { getBrowserPlatform } from '../web-storage'
 
 export const CLIPBOARD_IMAGE_UPLOAD_CHUNK_BASE64_CHARS = 512 * 1024
 
@@ -35,6 +38,16 @@ export function assertClipboardImageBlobWithinLimit(blob: Blob): void {
 }
 
 async function readClipboardImageBlob(): Promise<Blob | null> {
+  if (isVSCodeClient() && getBrowserPlatform() === 'win32') {
+    const encoded = await requestVSCodeHost<string | null>('readClipboardImage')
+    if (!encoded) {
+      return null
+    }
+    const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0))
+    const blob = new Blob([bytes], { type: 'image/png' })
+    assertClipboardImageBlobWithinLimit(blob)
+    return blob
+  }
   const clipboard = navigator.clipboard as
     | (Clipboard & { read?: () => Promise<ClipboardItem[]> })
     | undefined
@@ -92,6 +105,10 @@ async function readClipboardImagePngBlob(eventImage?: Blob): Promise<Blob | null
 
 export async function writeWebClipboardText(text: string): Promise<void> {
   await assertClipboardTextWriteWithinLimitWithYield(text)
+  if (isVSCodeClient()) {
+    await requestVSCodeHost('writeClipboard', text)
+    return
+  }
   const clipboard = navigator.clipboard
   if (typeof clipboard?.writeText === 'function') {
     try {
@@ -135,6 +152,14 @@ const PNG_DATA_URL_PREFIX = 'data:image/png;base64,'
 export async function writeWebClipboardImage(dataUrl: string): Promise<void> {
   if (!dataUrl.startsWith(PNG_DATA_URL_PREFIX)) {
     throw new Error('Clipboard image must be a PNG data URL')
+  }
+  if (isVSCodeClient() && getBrowserPlatform() === 'win32') {
+    const encoded = dataUrl.slice(PNG_DATA_URL_PREFIX.length)
+    if (encoded.length > CLIPBOARD_IMAGE_MAX_BASE64_CHARS) {
+      throw new Error(CLIPBOARD_IMAGE_TOO_LARGE_ERROR)
+    }
+    await requestVSCodeHost('writeClipboardImage', encoded)
+    return
   }
   if (typeof ClipboardItem === 'undefined' || typeof navigator.clipboard?.write !== 'function') {
     throw new Error('Image clipboard is unavailable in this browser context')
@@ -220,6 +245,9 @@ export async function saveClipboardImageAsTempFileInRuntime(
 }
 
 export async function clipboardHasImage(): Promise<boolean | null> {
+  if (isVSCodeClient() && getBrowserPlatform() === 'win32') {
+    return requestVSCodeHost('clipboardHasImage')
+  }
   if (!navigator.clipboard?.read) {
     return null
   }

@@ -1,6 +1,8 @@
 import { useCallback } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { CollapsedSidebarHeaderSpacer } from '@/app-shell/chrome/CollapsedSidebarHeaderSpacer'
+import { RightSidebarToggleSpacer } from '@/app-shell/chrome/RightSidebarToggle'
+import { useSidebarsSwapped } from '@/app-shell/chrome/sidebar-placement'
 import TabBar from '../../tab-bar/TabBar'
 import { TabGroupStripActions } from './TabGroupStripActions'
 import { TabWindowStripChips } from './TabWindowStripChips'
@@ -58,7 +60,13 @@ export function TabGroupHeaderStrip({
 }: TabGroupHeaderStripProps): React.JSX.Element {
   const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
   const sidebarOpen = useAppStoreKey('sidebarOpen')
-  const reserveRightTitlebarSpace = reserveClosedExplorerToggleSpace && !rightSidebarOpen
+  const swapped = useSidebarsSwapped()
+  const reserveToolsToggleSpace =
+    (swapped ? reserveCollapsedSidebarHeaderSpace : reserveClosedExplorerToggleSpace) &&
+    !rightSidebarOpen
+  const reserveSidebarHeaderSpace =
+    (swapped ? reserveClosedExplorerToggleSpace : reserveCollapsedSidebarHeaderSpace) &&
+    !sidebarOpen
   const model = useTabGroupWorkspaceModel({ groupId, worktreeId })
   const {
     activeTab,
@@ -100,9 +108,8 @@ export function TabGroupHeaderStrip({
       data-worktree-id={worktreeId}
       onPointerDownCapture={holdTabStripPointerGesture}
     >
-      {/* Why: app regions apply in DOM order, ignoring z-index, so the floating header's drag area and no-drag
-          buttons only survive when this strip's drag surface starts after the spacer. */}
-      {reserveCollapsedSidebarHeaderSpace && !sidebarOpen ? <CollapsedSidebarHeaderSpacer /> : null}
+      {/* Keep window drag regions outside the floating controls on either sidebar edge. */}
+      {reserveSidebarHeaderSpace ? <CollapsedSidebarHeaderSpacer /> : null}
       {leading}
       <div
         className="flex min-w-0 flex-1 items-stretch overflow-hidden pr-1"
@@ -219,7 +226,7 @@ export function TabGroupHeaderStrip({
           </div>
           <TabWindowStripChips worktreeId={worktreeId} groupId={groupId} />
           {/* Why: preserve a window-drag handle in narrow strips without clipping controls. */}
-          {reserveRightTitlebarSpace ? (
+          {reserveToolsToggleSpace ? (
             <div className="workspace-tab-drag-handle w-10 min-w-0 @max-[203px]/tab-strip:hidden group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[243px]/tab-strip:hidden" />
           ) : null}
           <TabGroupStripActions
@@ -236,8 +243,8 @@ export function TabGroupHeaderStrip({
             className="shrink-0"
             style={{ ...RIGHT_TITLEBAR_SPACER_STYLE, width: reservedRightWidth }}
           />
-        ) : reserveRightTitlebarSpace ? (
-          <div className="shrink-0" style={RIGHT_TITLEBAR_SPACER_STYLE} />
+        ) : reserveToolsToggleSpace ? (
+          <RightSidebarToggleSpacer />
         ) : null}
       </div>
       {trailing}

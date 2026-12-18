@@ -10,6 +10,8 @@ import {
   type PreparedDroppedPaths
 } from '../../../../../shared/file-import/native-file-drop-preparation'
 import { prepareOsFileDropPaths } from './os-file-drop-preparation'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
+import { readVSCodeDropPaths } from '@/web/vscode/file-drop'
 import { hasOsFileDragTypes } from './os-file-drop-cancellation-guard'
 import {
   holdBrowserAttachmentFiles,
@@ -175,6 +177,11 @@ export function useOsFileDropOwner<Destination = undefined>(
         }
 
         const fs = window.api?.fs
+        const nativePaths = isVSCodeClient() ? readVSCodeDropPaths(event.dataTransfer) : []
+        if (nativePaths.length) {
+          queueDelivery(prepareOsFileDropPaths(nativePaths, preparationConsumer))
+          return
+        }
         // The web fallback proxy fabricates methods absent from the concrete namespace.
         const getPathForFile = fs && 'getPathForFile' in fs ? fs.getPathForFile : undefined
         if (!getPathForFile) {

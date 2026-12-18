@@ -1,7 +1,12 @@
 import type { PreloadApi } from '../../../../../preload/api-types'
 import { getBrowserPlatform } from '../web-storage'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
+import { createVSCodeNotificationsApi } from '../../vscode/notifications'
 
 export function createNotificationsApi(): NonNullable<Partial<PreloadApi>['notifications']> {
+  if (isVSCodeClient()) {
+    return createVSCodeNotificationsApi()
+  }
   return {
     getDesktopAwayState: async () => undefined,
     dispatch: () => Promise.resolve({ delivered: false, reason: 'not-supported' }),

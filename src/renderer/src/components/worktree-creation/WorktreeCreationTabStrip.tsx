@@ -1,6 +1,8 @@
 import React from 'react'
 import { AlertTriangle, GitBranch, X } from 'lucide-react'
 import { CollapsedSidebarHeaderSpacer } from '@/app-shell/chrome/CollapsedSidebarHeaderSpacer'
+import { RightSidebarToggleSpacer } from '@/app-shell/chrome/RightSidebarToggle'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 
 /** Match real tab chrome for same-frame creation handoff; name/cancel live here, status in the body. */
@@ -16,6 +18,7 @@ export default function WorktreeCreationTabStrip({
   onCancel: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
   return (
     // data-creation-tab-strip: the app-rail shell restyles this as its pill strip on the frame (main.css).
     <div
@@ -50,6 +53,8 @@ export default function WorktreeCreationTabStrip({
           <X className="size-3" />
         </button>
       </div>
+      <div className="flex-1" />
+      {rightSidebarOpen ? null : <RightSidebarToggleSpacer />}
     </div>
   )
 }

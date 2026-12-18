@@ -27,12 +27,12 @@ async function webviewHtml(webview, extensionUri, pairing) {
     "default-src 'none'",
     `script-src 'nonce-${nonce}' ${webview.cspSource} 'wasm-unsafe-eval'`,
     `style-src ${webview.cspSource} 'unsafe-inline'`,
-    `img-src ${webview.cspSource} data: blob:`,
-    `font-src ${webview.cspSource} data:`,
+    `img-src ${webview.cspSource} data: blob: https:`,
+    `font-src ${webview.cspSource} data: blob:`,
     `connect-src ${webview.cspSource} ${pairing.connectSource}`,
-    `worker-src ${webview.cspSource} blob:`,
+    `worker-src blob: data:`,
     `media-src ${webview.cspSource} blob: data:`,
-    "frame-src 'none'",
+    "frame-src 'self' blob: data:",
     "base-uri 'none'",
     "form-action 'none'"
   ].join('; ')

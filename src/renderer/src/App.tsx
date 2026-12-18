@@ -1,5 +1,5 @@
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
-import { useCallback, useEffect, useLayoutEffect } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -16,7 +16,6 @@ import WorktreeBaseFallbackDialog from './components/sidebar/workspace-creation/
 import AccountSwitchDialog from './components/provider-accounts/account-switch/AccountSwitchDialog'
 import { UnreadDockBadgeSync } from './attention/unread/UnreadDockBadgeSync'
 import { isWebClientLocation } from './app-shell/platform/web-client-location'
-import { isVSCodeClient } from './app-shell/platform/vscode-client'
 import { AppBackgroundServices } from './app-shell/AppBackgroundServices'
 import { AppRootSurfaces } from './app-shell/AppRootSurfaces'
 import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
@@ -57,6 +56,10 @@ import { installActiveWorktreeRemovalSuccessor } from './lib/workspace/activatio
 import { isManagedAuthBlocked } from '../../shared/orca-profiles/orca-managed-auth-gate'
 import { ManagedSignInGateHost } from './components/orca-profiles/ManagedSignInGateHost'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { getVSCodeSessionEditor } from './web/vscode/session-editor-state'
+import { lazyWithRetry } from './app-shell/startup/lazy-with-retry'
+
+const SessionEditor = lazyWithRetry(() => import('./web/vscode/SessionEditor'))
 
 // Local browser pages and the Space window have no event source on paired web clients.
 const desktop = !isWebClientLocation()
@@ -169,7 +172,13 @@ function App(): React.JSX.Element {
                 <CollapsedSidebarHeaderWidthContext.Provider
                   value={layout.collapsedSidebarHeaderWidth}
                 >
-                  <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
+                  {getVSCodeSessionEditor() ? (
+                    <Suspense fallback={null}>
+                      <SessionEditor />
+                    </Suspense>
+                  ) : (
+                    <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
+                  )}
                 </CollapsedSidebarHeaderWidthContext.Provider>
                 {nativeControls.active && (
                   <TitleBarOverlaySync layout={layout} nativeControls={nativeControls} />
@@ -203,9 +212,7 @@ function App(): React.JSX.Element {
           <PinnedTabCloseDialog />
           <RunningTerminalCloseDialog />
           {/* Mount last: key owners run in registration order, and the global handler must follow them. */}
-          {!isVSCodeClient() && (
-            <AppGlobalKeybindings layout={layout} floatingWorkspace={floatingWorkspace} />
-          )}
+          <AppGlobalKeybindings layout={layout} floatingWorkspace={floatingWorkspace} />
         </>
       )}
       {/* Electron drag hit-testing follows DOM order, ignoring z-index; render Linux controls last to keep them clickable. */}

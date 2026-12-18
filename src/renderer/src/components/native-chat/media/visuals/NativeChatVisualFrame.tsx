@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { openHttpLink } from '@/lib/browser/navigation/http-link-routing'
+import { vscodeFrameDocument } from '@/web/vscode/frame-document'
 import {
   NATIVE_CHAT_VISUAL_FRAME_NAME_PREFIX,
   NATIVE_CHAT_VISUAL_PONG_TIMEOUT_MS,
@@ -85,12 +86,14 @@ export function NativeChatVisualFrame({
     const channel = newNativeChatVisualChannel()
     return {
       channel,
-      srcDoc: buildNativeChatVisualDocument({
-        html: visual.html,
-        channel,
-        theme: themeRef.current,
-        allowExternalOrigins
-      })
+      srcDoc: vscodeFrameDocument(
+        buildNativeChatVisualDocument({
+          html: visual.html,
+          channel,
+          theme: themeRef.current,
+          allowExternalOrigins
+        })
+      )
     }
   }, [allowExternalOrigins, visual.html])
 

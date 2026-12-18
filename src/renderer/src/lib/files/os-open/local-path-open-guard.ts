@@ -8,6 +8,7 @@ import {
 import type { ExecutionHostOwnerMatch } from '../../../../../shared/execution-host/worktree-execution-host-resolution'
 import { translate } from '@/i18n/i18n'
 import { getWindowsPathAccess } from './windows-path-access'
+import { isVSCodeLocalHost } from '@/app-shell/platform/vscode-client'
 
 export type LocalPathOpenOwner =
   | ExecutionHostOwnerMatch<ExecutionHostId>
@@ -22,7 +23,8 @@ export function getLocalPathOpenOwnerHostId(
 
 /** Only a path whose owner is proven to be this computer may open through the local OS. */
 export function isLocalPathOpenBlocked(owner: LocalPathOpenOwner): boolean {
-  return parseRoutableExecutionHostId(getLocalPathOpenOwnerHostId(owner))?.kind !== 'local'
+  const hostId = getLocalPathOpenOwnerHostId(owner)
+  return !isVSCodeLocalHost(hostId) && parseRoutableExecutionHostId(hostId)?.kind !== 'local'
 }
 
 /**

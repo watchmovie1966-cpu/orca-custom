@@ -1,135 +1,187 @@
 const vscode = require('vscode')
+const fs = require('node:fs/promises')
+const path = require('node:path')
 const { query } = require('./backend.cjs')
-const { parsePairing, pathKey, resolveWorkspaceFile } = require('./security.cjs')
-const { ProjectTree, FileTree, ToolTree } = require('./trees.cjs')
+const { parsePairing, parseExternalUrl, parseOpenResourceUri } = require('./security.cjs')
 const { webviewHtml } = require('./webview.cjs')
+const { describeResource, handleNativeRequest } = require('./native.cjs')
+const { installWindowsMenu, uninstallWindowsMenu } = require('./windows-menu.cjs')
+const { createNativeCompanion } = require('./native-companion.cjs')
+const { createDesktopServices } = require('./desktop-services.cjs')
+const { registerSidebar } = require('./sidebar.cjs')
+const { createSessionEditors } = require('./session-editors.cjs')
 
 const SECRET_KEY = 'orca.runtimePairing.v1'
 
 async function activate(context) {
-  const model = {
-    pairing: null,
-    repos: [],
-    workspaces: [],
-    selected: null,
-    runtimePhase: '',
-    bridgeReady: false,
-    rendererSelectedPath: null
-  }
-  const projects = new ProjectTree(model)
-  const files = new FileTree(model)
-  const tools = new ToolTree(model)
+  let pairing = null
   let panel
-  let refreshing
-  context.subscriptions.push(
-    projects,
-    files,
-    tools,
-    vscode.window.createTreeView('orca.projects', { treeDataProvider: projects }),
-    vscode.window.createTreeView('orca.files', { treeDataProvider: files }),
-    vscode.window.createTreeView('orca.connection', { treeDataProvider: tools })
+  let channel
+  let clientReady = false
+  let nextResourceId = 0
+  const resourceJobs = new Map()
+  const companion = createNativeCompanion(context.extensionUri.fsPath)
+  const services = createDesktopServices(vscode, () => pairing, companion)
+  const sessionEditors = createSessionEditors(
+    vscode,
+    context,
+    () => pairing,
+    handleHostRequest,
+    () => openWorkbench()
   )
+  context.subscriptions.push(companion, services, sessionEditors)
+  let runtimePhase = 'disconnected'
+  const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20)
+  status.text = '$(comment-discussion) Orca'
+  status.command = 'orca.openWorkbench'
+  status.tooltip = '打开 Orca Webview 工作区'
+  status.show()
+  context.subscriptions.push(status)
+  registerSidebar(vscode, context)
 
   const diagnostics = () => ({
-    paired: Boolean(model.pairing),
-    endpoint: model.pairing ? new URL(model.pairing.endpoint).origin : null,
-    projectCount: model.repos.length,
-    workspaceCount: model.workspaces.length,
-    selectedPath: model.selected?.path || null,
+    paired: Boolean(pairing),
+    endpoint: pairing ? new URL(pairing.endpoint).origin : null,
     editorOpen: Boolean(panel),
-    rendererReady: model.bridgeReady,
-    rendererSelectedPath: model.rendererSelectedPath,
-    runtimeTransport: model.runtimePhase,
+    runtimeTransport: runtimePhase,
+    interface: 'shared-web-client',
     version: context.extension.packageJSON.version
   })
 
-  const refreshTrees = () => {
-    projects.refresh()
-    files.refresh()
-    tools.refresh()
+  async function savePairing(input) {
+    const next = parsePairing(input)
+    await query(['repo', 'list'], next.input)
+    await context.secrets.store(SECRET_KEY, next.input)
+    sessionEditors.closeAll()
+    panel?.dispose()
+    pairing = next
+    await vscode.commands.executeCommand('setContext', 'orca.connected', true)
   }
-  const sendSelection = () => {
-    if (panel && model.bridgeReady && model.selected) {
-      void panel.webview.postMessage({ type: 'orca.selectWorkspace', path: model.selected.path })
-    }
-  }
-  async function refresh() {
-    if (!model.pairing) {
+
+  async function handleHostRequest(webview, message) {
+    if (!Number.isSafeInteger(message.id) || message.id < 1) {
       return
     }
-    if (refreshing) {
-      return refreshing
-    }
-    const pairing = model.pairing
-    refreshing = (async () => {
-      const [repoResult, workspaceResult] = await Promise.all([
-        query(['repo', 'list'], pairing.input),
-        query(['worktree', 'list'], pairing.input)
-      ])
-      if (model.pairing !== pairing) {
-        return
+    let value
+    try {
+      switch (message.method) {
+        case 'openSessionEditor':
+        case 'sessionEditors':
+        case 'sessionEditorBootstrap':
+        case 'sessionEditorReady':
+        case 'sessionEditorDraft':
+        case 'focusSessionEditor':
+        case 'returnSessionEditor':
+          value = await sessionEditors.request(message.method, message.value, webview)
+          break
+        case 'openExternal':
+          value = await vscode.env.openExternal(vscode.Uri.parse(parseExternalUrl(message.value)))
+          if (!value) {
+            throw new Error('无法打开此链接。')
+          }
+          break
+        case 'readClipboard':
+          value = await vscode.env.clipboard.readText()
+          break
+        case 'writeClipboard':
+          if (typeof message.value !== 'string' || message.value.length > 16 * 1024 * 1024) {
+            throw new Error('剪贴板文本无效或过大。')
+          }
+          await vscode.env.clipboard.writeText(message.value)
+          value = null
+          break
+        case 'revealPath':
+        case 'openPath':
+        case 'openInEditor':
+        case 'pickDirectory':
+        case 'pathExists':
+        case 'pickFiles':
+        case 'prepareDroppedPaths':
+          value = await handleNativeRequest(
+            vscode,
+            message.method,
+            message.value,
+            pairing.environmentId
+          )
+          break
+        case 'readClipboardImage':
+        case 'writeClipboardImage':
+        case 'readClipboardFiles':
+        case 'clipboardHasImage':
+          value = await companion.request(message.method, message.value)
+          break
+        case 'writeClipboardFile':
+          value = await companion.request(
+            message.method,
+            require('./security.cjs').parseLocalPath(message.value)
+          )
+          break
+        case 'notify':
+        case 'dismissNotifications':
+        case 'notificationStatus':
+        case 'playNotificationSound':
+        case 'openNotificationSettings':
+        case 'exportPdf':
+        case 'accountSignIn':
+        case 'cancelAccountSignIn':
+        case 'confirmPluginApproval':
+        case 'resolvePluginGitSource':
+          value = await services.request(message.method, message.value)
+          break
+        default:
+          throw new Error('不支持的宿主操作。')
       }
-      model.repos = Array.isArray(repoResult.repos)
-        ? repoResult.repos.filter(
-            (row) => typeof row.id === 'string' && typeof row.path === 'string'
-          )
-        : []
-      model.workspaces = Array.isArray(workspaceResult.worktrees)
-        ? workspaceResult.worktrees.filter(
-            (row) => typeof row.id === 'string' && typeof row.path === 'string' && !row.isArchived
-          )
-        : []
-      const saved = model.selected?.path || context.workspaceState.get('selectedPath')
-      model.selected =
-        model.workspaces.find((row) => saved && pathKey(row.path) === pathKey(saved)) || null
-      refreshTrees()
-      sendSelection()
-    })().finally(() => {
-      refreshing = undefined
-    })
-    return refreshing
+      await webview.postMessage({
+        type: 'orca.hostResponse',
+        channel: message.channel,
+        id: message.id,
+        value
+      })
+    } catch (error) {
+      await webview.postMessage({
+        type: 'orca.hostResponse',
+        channel: message.channel,
+        id: message.id,
+        error: error instanceof Error ? error.message : '宿主操作失败。'
+      })
+    }
   }
 
-  async function savePairing(input) {
-    const pairing = parsePairing(input)
-    // Verify access before replacing a working connection.
-    await query(['repo', 'list'], pairing.input)
-    await context.secrets.store(SECRET_KEY, pairing.input)
-    panel?.dispose()
-    model.pairing = pairing
-    model.runtimePhase = ''
-    await vscode.commands.executeCommand('setContext', 'orca.connected', true)
-    await refresh()
-  }
-
-  async function showPanel() {
-    if (!model.pairing) {
-      throw new Error('先运行“Orca: 连接本机后端”或使用配对链接连接。')
+  async function openWorkbench(restoredPanel) {
+    if (!pairing) {
+      return connectLocal()
     }
     if (panel) {
+      if (restoredPanel && restoredPanel !== panel) {
+        restoredPanel.dispose()
+        return
+      }
       panel.reveal(vscode.ViewColumn.Active)
       return
     }
-    const nextPanel = vscode.window.createWebviewPanel(
-      'orca.chat',
-      'Orca',
-      vscode.ViewColumn.Active,
-      {
+    const nextPanel =
+      restoredPanel ||
+      vscode.window.createWebviewPanel('orca.chat', 'Orca', vscode.ViewColumn.Active, {
         enableScripts: true,
         retainContextWhenHidden: true,
         localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist', 'web')]
-      }
-    )
+      })
+    nextPanel.webview.options = {
+      enableScripts: true,
+      localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist', 'web')]
+    }
     panel = nextPanel
-    model.bridgeReady = false
-    model.rendererSelectedPath = null
+    channel = undefined
+    clientReady = false
+    nextPanel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'orca.svg')
     nextPanel.onDidDispose(
       () => {
         if (panel === nextPanel) {
           panel = undefined
-          model.bridgeReady = false
-          model.runtimePhase = ''
-          tools.refresh()
+          channel = undefined
+          clientReady = false
+          resourceJobs.clear()
+          runtimePhase = 'disconnected'
         }
       },
       null,
@@ -137,44 +189,45 @@ async function activate(context) {
     )
     nextPanel.webview.onDidReceiveMessage(
       async (message) => {
-        if (!message || typeof message !== 'object' || panel !== nextPanel) {
+        if (!message || typeof message !== 'object' || panel !== nextPanel || !pairing) {
+          return
+        }
+        if (
+          message.type === 'orca.ready' &&
+          typeof message.channel === 'string' &&
+          /^[0-9a-f-]{36}$/i.test(message.channel)
+        ) {
+          channel = message.channel
+        }
+        if (!channel || message.channel !== channel) {
           return
         }
         switch (message.type) {
           case 'orca.ready':
-            if (model.pairing) {
-              await nextPanel.webview.postMessage({
-                type: 'orca.initialize',
-                pairingInput: model.pairing.input,
-                environmentId: model.pairing.environmentId
-              })
+            await nextPanel.webview.postMessage({
+              type: 'orca.initialize',
+              channel,
+              pairingInput: pairing.input,
+              environmentId: pairing.environmentId
+            })
+            sessionEditors.attachMain(nextPanel, channel)
+            break
+          case 'orca.hostRequest':
+            await handleHostRequest(nextPanel.webview, message)
+            break
+          case 'orca.clientReady':
+            clientReady = true
+            await sendResources()
+            break
+          case 'orca.resourceResult':
+            if (resourceJobs.delete(message.id) && typeof message.error === 'string') {
+              void vscode.window.showErrorMessage(`Orca: ${message.error}`)
             }
             break
-          case 'orca.bridgeReady':
-            model.bridgeReady = true
-            sendSelection()
-            break
-          case 'orca.workspaceSelected': {
-            if (typeof message.path !== 'string') {
-              break
-            }
-            const selected = model.workspaces.find(
-              (row) => pathKey(row.path) === pathKey(message.path)
-            )
-            if (selected) {
-              model.rendererSelectedPath = selected.path
-            }
-            if (selected && selected !== model.selected) {
-              model.selected = selected
-              await context.workspaceState.update('selectedPath', selected.path)
-              files.refresh()
-            }
-            break
-          }
           case 'orca.runtimeStatus':
             if (['unknown', 'connecting', 'ready', 'disconnected'].includes(message.phase)) {
-              model.runtimePhase = message.phase
-              tools.refresh()
+              runtimePhase = message.phase
+              status.tooltip = `Orca · ${runtimePhase}`
             }
             break
           case 'orca.error':
@@ -188,69 +241,108 @@ async function activate(context) {
       context.subscriptions
     )
     try {
-      nextPanel.webview.html = await webviewHtml(
-        nextPanel.webview,
-        context.extensionUri,
-        model.pairing
-      )
+      nextPanel.webview.html = await webviewHtml(nextPanel.webview, context.extensionUri, pairing)
     } catch (error) {
       nextPanel.dispose()
       throw error
     }
   }
 
-  async function openWorkbench() {
-    await showPanel()
-    await vscode.commands.executeCommand('workbench.view.extension.orcaNavigation')
-    await vscode.commands.executeCommand('workbench.view.extension.orcaTools')
+  async function connectLocal() {
+    await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: '正在连接本机 Orca…' },
+      async () => {
+        const result = await query(['pair', '--environment', 'local', '--address', '127.0.0.1'])
+        if (!result.available || !result.pairingUrl) {
+          throw new Error('本机 Orca 暂时无法生成配对链接。')
+        }
+        await savePairing(result.pairingUrl)
+      }
+    )
+    await openWorkbench()
   }
 
-  async function selectWorkspace(id) {
-    if (!model.pairing) {
-      throw new Error('尚未连接 Orca 后端。')
-    }
-    if (!model.workspaces.length) {
-      await refresh()
-    }
-    let selected = typeof id === 'string' ? model.workspaces.find((row) => row.id === id) : null
-    if (!selected && id !== undefined) {
-      throw new Error('工作区已变化，请刷新项目后重试。')
-    }
-    if (!selected) {
-      const pick = await vscode.window.showQuickPick(
-        model.workspaces.map((row) => ({
-          label: row.displayName || row.branch || row.path,
-          description: row.path,
-          row
-        })),
-        { placeHolder: '选择 Orca 工作区' }
-      )
-      selected = pick?.row
-    }
-    if (!selected) {
+  async function sendResources() {
+    if (!panel || !channel || !clientReady) {
       return
     }
-    model.selected = selected
-    await context.workspaceState.update('selectedPath', selected.path)
-    files.refresh()
-    await showPanel()
-    sendSelection()
+    for (const [id, job] of resourceJobs) {
+      if (job.sent) {
+        continue
+      }
+      job.sent = true
+      await panel.webview.postMessage({
+        type: 'orca.openResources',
+        channel,
+        id,
+        resources: job.resources
+      })
+    }
   }
 
+  async function openResources(uri, selected) {
+    if (!vscode.workspace.isTrusted) {
+      throw new Error('请先信任此 VS Code 工作区，再使用 Orca。')
+    }
+    const uris = Array.isArray(selected) && selected.length ? selected : uri ? [uri] : []
+    if (
+      !uris.length ||
+      uris.length > 100 ||
+      uris.some((entry) => !entry || entry.scheme !== 'file' || typeof entry.fsPath !== 'string')
+    ) {
+      throw new Error('请选择本机文件或文件夹；远程资源不通过本机入口打开。')
+    }
+    const folders = (vscode.workspace.workspaceFolders ?? [])
+      .filter((entry) => entry.uri.scheme === 'file')
+      .map((entry) => entry.uri.fsPath)
+    const resources = await Promise.all(
+      uris.map((entry) => describeResource(entry.fsPath, folders))
+    )
+    await openWorkbench()
+    if (resourceJobs.size >= 100) {
+      throw new Error('待打开的文件过多，请等待 Orca 连接完成。')
+    }
+    resourceJobs.set(++nextResourceId, { resources, sent: false })
+    await sendResources()
+  }
+
+  async function pickResources(folders) {
+    const selected = await vscode.window.showOpenDialog({
+      title: folders ? '在 Orca 中打开文件夹' : '在 Orca 中打开文件',
+      openLabel: '用 Orca 打开',
+      canSelectFiles: !folders,
+      canSelectFolders: folders,
+      canSelectMany: true
+    })
+    if (selected?.length) {
+      await openResources(undefined, selected)
+    }
+  }
+
+  const windowsMenuOptions = () => ({
+    extensionPath: context.extensionUri.fsPath,
+    storagePath: context.globalStorageUri.fsPath,
+    codePath: process.execPath,
+    scheme: vscode.env.uriScheme
+  })
+
   const handlers = {
-    'orca.connectLocal': async () => {
-      await vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Notification, title: '正在连接本机 Orca…' },
-        async () => {
-          const result = await query(['pair', '--environment', 'local', '--address', '127.0.0.1'])
-          if (!result.available || !result.pairingUrl) {
-            throw new Error('本机 Orca 暂时无法生成配对链接。')
-          }
-          await savePairing(result.pairingUrl)
-        }
+    'orca.openWorkbench': () => openWorkbench(),
+    'orca.openWorkspace': () => openWorkbench(),
+    'orca.openResource': (uri, selected) => openResources(uri, selected),
+    'orca.openLocalFolder': () => pickResources(true),
+    'orca.openLocalFile': () => pickResources(false),
+    'orca.installWindowsMenu': async () => {
+      await installWindowsMenu(windowsMenuOptions())
+      void vscode.window.showInformationMessage(
+        '已添加“用 Orca（VS Code）打开”右键菜单。Windows 11 中可在“显示更多选项”内找到。'
       )
-      await openWorkbench()
     },
+    'orca.uninstallWindowsMenu': async () => {
+      await uninstallWindowsMenu(context.globalStorageUri.fsPath)
+      void vscode.window.showInformationMessage('已移除 Orca 的 Windows 右键菜单。')
+    },
+    'orca.connectLocal': connectLocal,
     'orca.connectPairing': async () => {
       const input = await vscode.window.showInputBox({
         title: 'Orca 配对',
@@ -264,36 +356,22 @@ async function activate(context) {
       }
     },
     'orca.disconnect': async () => {
+      sessionEditors.closeAll()
       panel?.dispose()
       await context.secrets.delete(SECRET_KEY)
-      model.pairing = null
-      model.selected = null
-      model.repos = []
-      model.workspaces = []
-      model.runtimePhase = ''
+      pairing = null
       await vscode.commands.executeCommand('setContext', 'orca.connected', false)
-      refreshTrees()
     },
-    'orca.openWorkbench': openWorkbench,
-    'orca.openWorkspace': selectWorkspace,
     'orca.refresh': async () => {
-      await refresh()
-      files.refresh()
-    },
-    'orca.openFile': async (candidate) => {
-      if (!model.selected) {
-        throw new Error('先选择 Orca 工作区。')
+      if (!panel || !pairing) {
+        return openWorkbench()
       }
-      const file = await resolveWorkspaceFile(model.selected.path, candidate)
-      const document = await vscode.workspace.openTextDocument(vscode.Uri.file(file))
-      await vscode.window.showTextDocument(document, { preview: true })
-    },
-    'orca.newTerminal': async () => {
-      if (!model.selected) {
-        throw new Error('先选择 Orca 工作区。')
+      channel = undefined
+      clientReady = false
+      for (const job of resourceJobs.values()) {
+        job.sent = false
       }
-      const cwd = await resolveWorkspaceFile(model.selected.path, model.selected.path)
-      vscode.window.createTerminal({ name: 'Orca 工作区', cwd }).show()
+      panel.webview.html = await webviewHtml(panel.webview, context.extensionUri, pairing)
     },
     'orca.settings': () =>
       vscode.commands.executeCommand(
@@ -321,16 +399,48 @@ async function activate(context) {
     )
   }
   context.subscriptions.push({ dispose: () => panel?.dispose() })
-  try {
-    const stored = await context.secrets.get(SECRET_KEY)
-    if (stored) {
-      model.pairing = parsePairing(stored)
+  const stored = await context.secrets.get(SECRET_KEY)
+  if (stored) {
+    try {
+      pairing = parsePairing(stored)
       await vscode.commands.executeCommand('setContext', 'orca.connected', true)
-      await refresh()
+    } catch {
+      await context.secrets.delete(SECRET_KEY)
     }
-  } catch {
-    model.runtimePhase = 'disconnected'
-    tools.refresh()
+  }
+  context.subscriptions.push(
+    vscode.window.registerWebviewPanelSerializer('orca.sessionEditor', {
+      deserializeWebviewPanel: async (restoredPanel, state) =>
+        sessionEditors.restore(restoredPanel, state)
+    }),
+    vscode.window.registerWebviewPanelSerializer('orca.chat', {
+      deserializeWebviewPanel: async (restoredPanel) => {
+        if (!pairing) {
+          restoredPanel.dispose()
+          return
+        }
+        await openWorkbench(restoredPanel)
+      }
+    })
+  )
+  context.subscriptions.push(
+    vscode.window.registerUriHandler({
+      handleUri: async (uri) => {
+        try {
+          await openResources(vscode.Uri.file(parseOpenResourceUri(uri, vscode.env.uriScheme)))
+        } catch (error) {
+          void vscode.window.showErrorMessage(
+            error instanceof Error ? error.message : '无法打开本机文件。'
+          )
+        }
+      }
+    })
+  )
+  if (process.platform === 'win32') {
+    try {
+      await fs.access(path.join(context.globalStorageUri.fsPath, 'windows', 'installed.json'))
+      await installWindowsMenu(windowsMenuOptions())
+    } catch {}
   }
   return { diagnostics }
 }

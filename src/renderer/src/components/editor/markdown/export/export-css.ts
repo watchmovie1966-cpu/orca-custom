@@ -8,7 +8,7 @@ html, body {
   background: #ffffff;
   color: #1f2328;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial,
-    sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+    "Microsoft YaHei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   font-size: 14px;
   line-height: 1.6;
 }

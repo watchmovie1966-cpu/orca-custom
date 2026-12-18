@@ -17,6 +17,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { openOwnedHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { cn } from '@/lib/class-names'
+import { vscodeFrameDocument } from '@/web/vscode/frame-document'
 import { buildMcpAppDocument } from '../../../../../shared/native-chat/mcp-apps/native-chat-mcp-app-document'
 import {
   MCP_APP_FRAME_NAME_PREFIX,
@@ -116,12 +117,14 @@ export function NativeChatMcpAppFrame({
     const proof = newProof()
     return {
       proof,
-      srcDoc: buildMcpAppDocument({
-        html: snapshot.html,
-        csp: snapshot.csp,
-        colorScheme: theme.colorScheme,
-        proof
-      })
+      srcDoc: vscodeFrameDocument(
+        buildMcpAppDocument({
+          html: snapshot.html,
+          csp: snapshot.csp,
+          colorScheme: theme.colorScheme,
+          proof
+        })
+      )
     }
   })
 

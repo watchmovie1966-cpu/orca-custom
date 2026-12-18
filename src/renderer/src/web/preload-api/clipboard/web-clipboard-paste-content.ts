@@ -1,4 +1,6 @@
 import { clipboardHasImage } from './web-clipboard-api'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
+import { requestVSCodeHost } from '../../vscode/host-bridge'
 import { getBrowserPlatform } from '../web-storage'
 import {
   assertClipboardTextWithinLimitWithYield,
@@ -12,7 +14,9 @@ import {
 
 export async function readWebClipboardText(options?: ReadClipboardTextOptions): Promise<string> {
   return assertClipboardTextWithinLimitWithYield(
-    await (navigator.clipboard?.readText?.() ?? ''),
+    await (isVSCodeClient()
+      ? requestVSCodeHost<string>('readClipboard')
+      : (navigator.clipboard?.readText?.() ?? '')),
     options
   )
 }
@@ -22,7 +26,10 @@ export async function readWebClipboardPasteContent(
   options?: ReadClipboardPasteContentOptions
 ): Promise<ClipboardPasteContent> {
   const text = await readWebClipboardText(options)
-  const filePaths: string[] = []
+  const filePaths: string[] =
+    isVSCodeClient() && getBrowserPlatform() === 'win32'
+      ? await requestVSCodeHost<string[]>('readClipboardFiles')
+      : []
   // Each browser clipboard read can prompt, so probe only when the caller needs the answer.
   if (!shouldProbeClipboardPasteImage(options?.imageProbe, text, filePaths, getBrowserPlatform())) {
     return { text, filePaths, linkHtml: '', hasImage: null }

@@ -63,6 +63,8 @@ import { createWorkspaceCleanupApi } from './preload-api/workspaces/web-workspac
 import { createWebWorkspaceSessionApi } from './preload-api/workspaces/web-workspace-session-api'
 import { createWorktreesApi } from './preload-api/workspaces/web-worktrees-api'
 import { readStoredWebRuntimeEnvironment } from './pairing/web-runtime-environment'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
+import { requestVSCodeHost } from './vscode/host-bridge'
 
 export function installWebPreloadApi(): void {
   webRuntimeState.activeEnvironment = readStoredWebRuntimeEnvironment()
@@ -171,6 +173,17 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
     computerUsePermissions: createComputerUsePermissionsApi(),
     updater: createUpdaterApi(),
     shell: createShellApi(),
+    ...(isVSCodeClient()
+      ? {
+          export: {
+            htmlToPdf: (args: { html: string; title: string }) =>
+              requestVSCodeHost<Awaited<ReturnType<PreloadApi['export']['htmlToPdf']>>>(
+                'exportPdf',
+                args
+              )
+          }
+        }
+      : {}),
     skills: createSkillsApi(),
     pty: createPtyApi(),
     ssh: createSshApi(),

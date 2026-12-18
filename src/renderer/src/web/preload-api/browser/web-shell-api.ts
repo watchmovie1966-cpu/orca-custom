@@ -1,6 +1,9 @@
 import type { PreloadApi } from '../../../../../preload/api-types'
 import { holdBrowserAttachmentFiles } from '@/lib/files/drop/browser-attachment-files'
 import { resolveRuntimeFilePath } from '../workspaces/web-runtime-worktree-catalog'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
+import { requestVSCodeHost } from '../../vscode/host-bridge'
+import { createVSCodeShellApi } from '../../vscode/native-shell'
 
 async function pathExistsOnRuntime(path: string): Promise<boolean> {
   try {
@@ -30,7 +33,10 @@ export function createShellApi(): NonNullable<Partial<PreloadApi>['shell']> {
       Promise.resolve(window.open(path, '_blank', 'noopener,noreferrer') as never),
     openInFileManager: () => Promise.resolve(openResult),
     openInExternalEditor: () => Promise.resolve(openResult),
-    openUrl: (url) => Promise.resolve(window.open(url, '_blank', 'noopener,noreferrer') as never),
+    openUrl: (url) =>
+      isVSCodeClient()
+        ? requestVSCodeHost<void>('openExternal', url)
+        : Promise.resolve(window.open(url, '_blank', 'noopener,noreferrer') as never),
     openFilePath: () => Promise.resolve(false),
     openFileUri: (uri) => {
       window.open(uri, '_blank', 'noopener,noreferrer')
@@ -45,6 +51,7 @@ export function createShellApi(): NonNullable<Partial<PreloadApi>['shell']> {
     pickImage: () => Promise.resolve(null),
     pickRepoIconImage: () => Promise.resolve(null),
     pickAudio: () => Promise.resolve(null),
-    pickDirectory: () => Promise.resolve(null)
+    pickDirectory: () => Promise.resolve(null),
+    ...(isVSCodeClient() ? createVSCodeShellApi() : {})
   }
 }

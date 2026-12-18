@@ -6,11 +6,4 @@ html[data-orca-vscode] .app-layout {
   --window-controls-width: 0px !important;
   --window-controls-leading-width: 0px !important;
   --mac-traffic-lights-width: 0px !important;
-  --shell-card-inset: 0px;
-  --shell-card-radius: 0px;
-}
-
-html[data-orca-vscode] [data-workspace-shell-content] {
-  margin: 0;
-  border-radius: 0;
 }

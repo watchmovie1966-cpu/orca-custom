@@ -42,14 +42,24 @@
 
 ## VS Code Workbench 原型
 
-源码位于 `src/packages/vscode-extension/`，当前版本为 `0.1.0`。它连接现有的本机 Orca 后端，使用 VS Code 主侧栏显示项目，编辑区承载 Orca 界面，辅助侧栏显示本机工作区文件。
+源码位于 `src/packages/vscode-extension/`，当前版本为 `0.5.0`。它连接现有的本机 Orca 后端，在编辑区的一个 Webview 中运行完整 Orca 网页客户端。项目栏、聊天、终端、文件、Git、工具栏和状态栏均复用现有 React 界面，保留侧栏互换、缩放、折叠及网页端已有的功能。
+
+0.3.0 通过 VS Code 宿主接入本机文件打开、文件管理器定位与原生目录选择，并增加 VS Code 资源管理器及 Windows 系统资源管理器右键入口。Windows 菜单仅注册当前用户，使用随包编译的小型 .NET 启动器传递编码后的路径，可从命令面板安装或移除；SSH 与其他运行时路径不会被当成本机路径打开。
+
+0.4.0 增加面板重启恢复、原生附件选择与文件拖入适配、Windows 图片/文件剪贴板、通知及系统提示音、基于本机 Edge/Chrome 的 PDF 导出、Claude/Codex 新增账号登录终端，以及通过既有 RPC 实现的核心插件管理。剪贴板和通知使用随包编译的隐藏 .NET 辅助服务；PDF 和 Git 来源解析由打包后的宿主服务处理。凭据仍保存在 SecretStorage，Webview 恢复状态只包含版本标记。
+
+0.4.1 在 VS Code 左侧活动栏增加 Orca 图标及主侧栏入口，提供工作区、文件/文件夹、连接与设置快捷操作，继续复用同一个完整工作区 Webview。原生侧栏由 `sidebar.cjs` 注册。
+
+0.5.0 增加结构化会话的独立 VS Code 编辑区标签页。`session-editors.cjs` 管理就绪确认、去重和恢复，前端继续使用原有 NativeChatView；原位置保留返回入口，草稿经宿主内存交接，独立标签页的工作区 UI 存储隔离。此迁移不调用桌面窗口归属 RPC，也不关闭或重建后端会话。
+
+本版没有修改已安装的桌面后端：保留账号 ID 的重新认证、WSL 登录、插件市场/主题目录、通知点击定位和自定义声音仍有缺口。系统拖入仅含文件内容时使用上传回退；PDF 不加载外部文件、网络资源、脚本或 SVG foreignObject。完整范围见扩展说明。
 
 完成根目录依赖安装后，在仓库根目录执行：
 
 ```powershell
 node src/packages/vscode-extension/scripts/build.mjs
 node src/packages/vscode-extension/scripts/validate-build.mjs
-node --test src/packages/vscode-extension/security.test.cjs
+node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-extension/session-editor-state.test.cjs src/packages/vscode-extension/services/pdf.test.mjs
 ```
 
 安全测试也通过独立 GitHub Actions 工作流在 Windows 和 Linux 上执行。详细的 VSIX 打包、安装步骤和本机后端限制，见 [扩展说明](../src/packages/vscode-extension/README.md)。构建生成的 `dist/` 和 VSIX 文件不进入 Git，源码、入口、图标、许可证和验证脚本随提交保留。

@@ -44,8 +44,7 @@ async function cliPath() {
   throw new Error('找不到 Orca CLI。请在插件设置中填写 orca.cliPath，并先启动 Orca 后端。')
 }
 
-async function query(args, pairingInput) {
-  const executable = await cliPath()
+function backendEnvironment(pairingInput) {
   const env = { ...process.env }
   for (const key of Object.keys(env)) {
     if (key.toUpperCase().startsWith('ORCA_') || key === 'ELECTRON_RUN_AS_NODE') {
@@ -60,6 +59,12 @@ async function query(args, pairingInput) {
   if (pairingInput) {
     env.ORCA_PAIRING_CODE = pairingInput
   }
+  return env
+}
+
+async function query(args, pairingInput) {
+  const executable = await cliPath()
+  const env = backendEnvironment(pairingInput)
   let stdout
   try {
     ;({ stdout } = await execute(executable, [...args, '--json'], {
@@ -84,4 +89,4 @@ async function query(args, pairingInput) {
   return response.result
 }
 
-module.exports = { query }
+module.exports = { query, cliPath, backendEnvironment }

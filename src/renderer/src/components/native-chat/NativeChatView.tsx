@@ -7,10 +7,19 @@ import type { NativeChatViewProps } from './native-chat-view-types'
 import { NativeChatPaneFileDropSurface } from './attachments/intake/NativeChatPaneFileDropSurface'
 import { NativeChatTabTranscriptScope } from './native-chat-transcript-scope'
 import { NativeChatWorkersProvider } from './native-chat-workers-context'
+import { SessionEditorBoundary } from '@/web/vscode/SessionEditorBoundary'
 
 export type { NativeChatViewProps } from './native-chat-view-types'
 
 export default function NativeChatView(props: NativeChatViewProps): React.JSX.Element {
+  return (
+    <SessionEditorBoundary view={props}>
+      <NativeChatViewBody {...props} />
+    </SessionEditorBoundary>
+  )
+}
+
+function NativeChatViewBody(props: NativeChatViewProps): React.JSX.Element {
   return (
     <NativeChatPaneFileDropSurface className="relative flex h-full min-h-0 min-w-0 w-full">
       {props.mode === 'structured' ? (

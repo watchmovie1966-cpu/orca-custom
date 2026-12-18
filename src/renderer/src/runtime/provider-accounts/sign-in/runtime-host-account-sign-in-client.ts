@@ -21,6 +21,8 @@ import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/h
 import { runtimeEnvironmentCapabilityProof } from '../../rpc/compatibility/runtime-capability-proof'
 import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import { captureRuntimeEnvironmentRequestRevision } from '../../rpc/environment-revisions/runtime-environment-revision'
+import { isVSCodeLocalHost } from '@/app-shell/platform/vscode-client'
+import { requestVSCodeHost } from '@/web/vscode/host-bridge'
 
 type EnvironmentTarget = Extract<RuntimeClientTarget, { kind: 'environment' }>
 
@@ -46,6 +48,33 @@ type Attempt = {
 
 const attempts = new Map<string, Attempt>()
 const listeners = new Set<() => void>()
+const nativeAttempts = new Map<HostAccountSignInProvider, EnvironmentTarget>()
+
+function usesNativeSignIn(owner: RuntimeClientTarget): owner is EnvironmentTarget {
+  return (
+    owner.kind === 'environment' &&
+    isVSCodeLocalHost(`runtime:${encodeURIComponent(owner.environmentId)}`)
+  )
+}
+
+async function nativeSignIn(
+  owner: EnvironmentTarget,
+  provider: HostAccountSignInProvider,
+  accountId?: string
+): Promise<{ claude: ClaudeRateLimitAccountsState; codex: CodexRateLimitAccountsState }> {
+  if (nativeAttempts.has(provider)) {
+    throw new Error('此账号登录正在进行。')
+  }
+  nativeAttempts.set(provider, owner)
+  notify()
+  try {
+    await requestVSCodeHost('accountSignIn', { provider, accountId })
+    return await callRuntimeRpc(owner, 'accounts.list', { refreshUsage: false })
+  } finally {
+    nativeAttempts.delete(provider)
+    notify()
+  }
+}
 
 const keyOf = (owner: EnvironmentTarget, provider: HostAccountSignInProvider): string =>
   `${owner.environmentId}\u0000${provider}`
@@ -171,6 +200,10 @@ function runHostAccountSignIn(
 export function runningHostAccountSignInOwner(
   provider: HostAccountSignInProvider
 ): EnvironmentTarget | null {
+  const native = nativeAttempts.get(provider)
+  if (native) {
+    return native
+  }
   for (const attempt of attempts.values()) {
     if (attempt.provider === provider) {
       return attempt.owner
@@ -184,7 +217,11 @@ export function hasHostAccountSignIn(
   owner: RuntimeClientTarget,
   provider: HostAccountSignInProvider
 ): boolean {
-  return owner.kind === 'environment' && attempts.has(keyOf(owner, provider))
+  return (
+    owner.kind === 'environment' &&
+    (attempts.has(keyOf(owner, provider)) ||
+      nativeAttempts.get(provider)?.environmentId === owner.environmentId)
+  )
 }
 
 export function subscribeHostAccountSignIns(listener: () => void): () => void {
@@ -206,6 +243,9 @@ export async function signInClaudeAccountOnHost(
   owner: EnvironmentTarget,
   accountId?: string
 ): Promise<ClaudeRateLimitAccountsState> {
+  if (usesNativeSignIn(owner)) {
+    return (await nativeSignIn(owner, 'claude', accountId)).claude
+  }
   const status = await runHostAccountSignIn(owner, 'claude', accountId)
   if (!status.claude) {
     throw new Error('Claude signed in, but the server sent no account list.')
@@ -218,6 +258,9 @@ export async function signInCodexAccountOnHost(
   owner: EnvironmentTarget,
   accountId?: string
 ): Promise<CodexRateLimitAccountsState> {
+  if (usesNativeSignIn(owner)) {
+    return (await nativeSignIn(owner, 'codex', accountId)).codex
+  }
   const status = await runHostAccountSignIn(owner, 'codex', accountId)
   if (!status.codex) {
     throw new Error('Codex signed in, but the server sent no account list.')
@@ -245,6 +288,12 @@ export async function cancelHostAccountSignIn(
   owner: RuntimeClientTarget,
   provider: HostAccountSignInProvider
 ): Promise<boolean> {
+  if (
+    usesNativeSignIn(owner) &&
+    nativeAttempts.get(provider)?.environmentId === owner.environmentId
+  ) {
+    return requestVSCodeHost('cancelAccountSignIn', { provider })
+  }
   const attempt = owner.kind === 'environment' ? attempts.get(keyOf(owner, provider)) : undefined
   if (!attempt) {
     return false

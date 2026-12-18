@@ -1,4 +1,5 @@
 import { AppWindow, SquareArrowOutUpRight } from 'lucide-react'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
 import { toast } from 'sonner'
 import {
   ContextMenuItem,
@@ -111,9 +112,11 @@ export function TabWindowMenuItems({
           }
         >
           <SquareArrowOutUpRight className="size-3.5 shrink-0" />
-          {isGroup
-            ? t('tabWindow.moveGroupToNewWindow', 'Move Group to New Window')
-            : t('tabWindow.moveToNewWindow', 'Move to New Window')}
+          {isVSCodeClient()
+            ? '移到新的 VS Code 标签页'
+            : isGroup
+              ? t('tabWindow.moveGroupToNewWindow', 'Move Group to New Window')
+              : t('tabWindow.moveToNewWindow', 'Move to New Window')}
         </Item>
       ) : null}
       {model.destinations.length > 0 ? (
