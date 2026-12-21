@@ -2,6 +2,7 @@ import './vscode.css'
 import { z } from 'zod'
 import { translate } from '@/i18n/i18n'
 import { installVSCodeHostBridge } from './host-bridge'
+import { readVSCodeWorkspaceNavigation } from './workspace-navigation-state'
 import {
   initializeSessionEditor,
   receiveSessionDraft,
@@ -14,7 +15,11 @@ import {
   saveStoredWebRuntimeEnvironment
 } from '../pairing/web-runtime-environment'
 
-type VSCodeApi = { postMessage: (message: unknown) => void; setState: (state: unknown) => void }
+type VSCodeApi = {
+  postMessage: (message: unknown) => void
+  getState: () => unknown
+  setState: (state: unknown) => void
+}
 declare const acquireVsCodeApi: () => VSCodeApi
 
 const sessionEditorSchema = z.object({
@@ -31,7 +36,7 @@ const sessionEditorSchema = z.object({
 })
 
 const vscode = acquireVsCodeApi()
-vscode.setState({ version: 1 })
+const previousState = vscode.getState()
 const channel = Array.from(crypto.getRandomValues(new Uint8Array(18)), (byte) =>
   byte.toString(16).padStart(2, '0')
 ).join('')
@@ -83,7 +88,11 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     if ('location' in message && message.location === 'projects') {
       window.__ORCA_VSCODE_VIEW__ = 'projects'
     }
-    vscode.setState(sessionEditor ? { version: 2, sessionEditor } : { version: 1 })
+    const workspaceNavigation = sessionEditor
+      ? null
+      : readVSCodeWorkspaceNavigation(previousState, message.environmentId)
+    const viewState = sessionEditor ? { version: 2, sessionEditor } : { version: 1 }
+    vscode.setState({ ...viewState, workspaceNavigation })
     const offer = parseWebPairingInput(message.pairingInput)
     if (!offer) {
       throw new Error('Invalid pairing input')
@@ -98,6 +107,12 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     started = true
     void import('../main')
       .then(async () => {
+        if (!sessionEditor) {
+          const { installVSCodeWorkspaceNavigation } = await import('./workspace-navigation')
+          installVSCodeWorkspaceNavigation(environment.id, workspaceNavigation, (navigation) =>
+            vscode.setState({ ...viewState, workspaceNavigation: navigation })
+          )
+        }
         if ('location' in message && message.location === 'sidebar') {
           const { installVSCodeSidebarLayout } = await import('./sidebar-layout')
           installVSCodeSidebarLayout()
