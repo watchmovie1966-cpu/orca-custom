@@ -3,22 +3,18 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const { query } = require('./backend.cjs')
 const { parsePairing, parseExternalUrl, parseOpenResourceUri } = require('./security.cjs')
-const { webviewHtml } = require('./webview.cjs')
 const { describeResource, handleNativeRequest } = require('./native.cjs')
 const { installWindowsMenu, uninstallWindowsMenu } = require('./windows-menu.cjs')
 const { createNativeCompanion } = require('./native-companion.cjs')
 const { createDesktopServices } = require('./desktop-services.cjs')
 const { createNotifications } = require('./notifications.cjs')
-const { registerSidebar } = require('./sidebar.cjs')
+const { createWorkbenchViews } = require('./workbench-views.cjs')
 const { createSessionEditors } = require('./session-editors.cjs')
 
 const SECRET_KEY = 'orca.runtimePairing.v1'
 
 async function activate(context) {
   let pairing = null
-  let panel
-  let channel
-  let clientReady = false
   let nextResourceId = 0
   const resourceJobs = new Map()
   let pendingNotification
@@ -48,17 +44,59 @@ async function activate(context) {
   context.subscriptions.push(companion, services, sessionEditors)
   let runtimePhase = 'disconnected'
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20)
-  status.text = '$(comment-discussion) Orca'
+  status.text = '$(comment-discussion)'
   status.command = 'orca.openWorkbench'
   status.tooltip = '打开 Orca Webview 工作区'
   status.show()
   context.subscriptions.push(status)
-  registerSidebar(vscode, context)
+  const workbench = createWorkbenchViews(vscode, context, {
+    getPairing: () => pairing,
+    sessionEditors,
+    handleHostRequest,
+    onRuntimeStatus: (phase) => {
+      runtimePhase = phase
+      status.tooltip = `Orca · ${phase}`
+    },
+    onReady: async (surface) => {
+      await sendResources(surface)
+      if (workbench.active === surface) {
+        await sendNotification()
+      }
+    },
+    onResult: (surface, message) => {
+      if (message.type === 'orca.resourceResult') {
+        const job = resourceJobs.get(message.id)
+        if (!job || job.location !== surface.location) {
+          return
+        }
+        resourceJobs.delete(message.id)
+      }
+      if (typeof message.error === 'string') {
+        void vscode.window.showErrorMessage(`Orca: ${message.error}`)
+      }
+    },
+    onDispose: (surface) => {
+      for (const [id, job] of resourceJobs) {
+        if (job.location === surface.location) {
+          resourceJobs.delete(id)
+        }
+      }
+    }
+  })
 
   const diagnostics = () => ({
     paired: Boolean(pairing),
     endpoint: pairing ? new URL(pairing.endpoint).origin : null,
-    editorOpen: Boolean(panel),
+    editorOpen: Boolean(workbench.get('editor')),
+    sidebarOpen: Boolean(workbench.get('sidebar')?.view.visible),
+    projectsOpen: Boolean(workbench.get('projects')?.view.visible),
+    location: workbench.location,
+    surfaces: ['editor', 'sidebar', 'projects'].flatMap((location) => {
+      const surface = workbench.get(location)
+      return surface
+        ? [{ location, visible: surface.view.visible, ready: surface.ready, phase: surface.phase }]
+        : []
+    }),
     runtimeTransport: runtimePhase,
     interface: 'shared-web-client',
     version: context.extension.packageJSON.version
@@ -69,10 +107,11 @@ async function activate(context) {
     await query(['repo', 'list'], next.input)
     await context.secrets.store(SECRET_KEY, next.input)
     sessionEditors.closeAll()
-    panel?.dispose()
     pendingNotification = undefined
+    resourceJobs.clear()
     pairing = next
     await vscode.commands.executeCommand('setContext', 'orca.connected', true)
+    await workbench.reloadAll()
   }
 
   async function handleHostRequest(webview, message) {
@@ -164,114 +203,14 @@ async function activate(context) {
     }
   }
 
-  async function openWorkbench(restoredPanel) {
+  async function openWorkbench(restoredPanel, location = 'editor') {
     if (!pairing) {
-      return connectLocal()
+      return connectLocal(location)
     }
-    if (panel) {
-      if (restoredPanel && restoredPanel !== panel) {
-        restoredPanel.dispose()
-        return
-      }
-      panel.reveal(vscode.ViewColumn.Active)
-      return
-    }
-    const nextPanel =
-      restoredPanel ||
-      vscode.window.createWebviewPanel('orca.chat', 'Orca', vscode.ViewColumn.Active, {
-        enableScripts: true,
-        retainContextWhenHidden: true,
-        localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist', 'web')]
-      })
-    nextPanel.webview.options = {
-      enableScripts: true,
-      localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist', 'web')]
-    }
-    panel = nextPanel
-    channel = undefined
-    clientReady = false
-    nextPanel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'orca.svg')
-    nextPanel.onDidDispose(
-      () => {
-        if (panel === nextPanel) {
-          panel = undefined
-          channel = undefined
-          clientReady = false
-          resourceJobs.clear()
-          runtimePhase = 'disconnected'
-        }
-      },
-      null,
-      context.subscriptions
-    )
-    nextPanel.webview.onDidReceiveMessage(
-      async (message) => {
-        if (!message || typeof message !== 'object' || panel !== nextPanel || !pairing) {
-          return
-        }
-        if (
-          message.type === 'orca.ready' &&
-          typeof message.channel === 'string' &&
-          /^[0-9a-f-]{36}$/i.test(message.channel)
-        ) {
-          channel = message.channel
-        }
-        if (!channel || message.channel !== channel) {
-          return
-        }
-        switch (message.type) {
-          case 'orca.ready':
-            await nextPanel.webview.postMessage({
-              type: 'orca.initialize',
-              channel,
-              pairingInput: pairing.input,
-              environmentId: pairing.environmentId
-            })
-            sessionEditors.attachMain(nextPanel, channel)
-            break
-          case 'orca.hostRequest':
-            await handleHostRequest(nextPanel.webview, message)
-            break
-          case 'orca.clientReady':
-            clientReady = true
-            await sendResources()
-            await sendNotification()
-            break
-          case 'orca.notificationResult':
-            if (typeof message.error === 'string') {
-              void vscode.window.showErrorMessage(`Orca: ${message.error}`)
-            }
-            break
-          case 'orca.resourceResult':
-            if (resourceJobs.delete(message.id) && typeof message.error === 'string') {
-              void vscode.window.showErrorMessage(`Orca: ${message.error}`)
-            }
-            break
-          case 'orca.runtimeStatus':
-            if (['unknown', 'connecting', 'ready', 'disconnected'].includes(message.phase)) {
-              runtimePhase = message.phase
-              status.tooltip = `Orca · ${runtimePhase}`
-            }
-            break
-          case 'orca.error':
-            void vscode.window.showErrorMessage(
-              'Orca 界面连接失败，请运行“Orca: 连接本机后端”重试。'
-            )
-            break
-        }
-      },
-      null,
-      context.subscriptions
-    )
-    try {
-      nextPanel.webview.html = await webviewHtml(nextPanel.webview, context.extensionUri, pairing)
-    } catch (error) {
-      nextPanel.dispose()
-      throw error
-    }
+    await workbench.open(restoredPanel ? 'editor' : location, restoredPanel)
   }
 
-  async function connectLocal() {
+  async function connectLocal(location = 'editor') {
     await vscode.window.withProgress(
       { location: vscode.ProgressLocation.Notification, title: '正在连接本机 Orca…' },
       async () => {
@@ -282,21 +221,43 @@ async function activate(context) {
         await savePairing(result.pairingUrl)
       }
     )
-    await openWorkbench()
+    await openWorkbench(undefined, location)
   }
 
-  async function sendResources() {
-    if (!panel || !channel || !clientReady) {
+  async function connectPairing(location = 'editor') {
+    const input = await vscode.window.showInputBox({
+      title: 'Orca 配对',
+      prompt: '粘贴本机 Orca 的运行时配对链接',
+      password: true,
+      ignoreFocusOut: true
+    })
+    if (input) {
+      await savePairing(input)
+      await openWorkbench(undefined, location)
+    }
+  }
+
+  async function refreshWorkbench(location = 'editor') {
+    if (!pairing || !workbench.get(location)) {
+      return openWorkbench(undefined, location)
+    }
+    for (const job of resourceJobs.values()) {
+      if (job.location === location) {
+        job.sent = false
+      }
+    }
+    await workbench.refresh(location)
+  }
+
+  async function sendResources(surface = workbench.active) {
+    if (!surface?.ready) {
       return
     }
     for (const [id, job] of resourceJobs) {
-      if (job.sent) {
+      if (job.sent || job.location !== surface.location) {
         continue
       }
-      job.sent = true
-      await panel.webview.postMessage({
-        type: 'orca.openResources',
-        channel,
+      job.sent = await workbench.post(surface, 'orca.openResources', {
         id,
         resources: job.resources
       })
@@ -304,11 +265,11 @@ async function activate(context) {
   }
 
   async function sendNotification() {
-    if (!panel || !channel || !clientReady || !pendingNotification) {
+    if (!pendingNotification) {
       return
     }
     const target = pendingNotification
-    if (await panel.webview.postMessage({ type: 'orca.openNotification', channel, target })) {
+    if (await workbench.post(workbench.active, 'orca.openNotification', { target })) {
       if (pendingNotification === target) {
         pendingNotification = undefined
       }
@@ -337,7 +298,7 @@ async function activate(context) {
     if (resourceJobs.size >= 100) {
       throw new Error('待打开的文件过多，请等待 Orca 连接完成。')
     }
-    resourceJobs.set(++nextResourceId, { resources, sent: false })
+    resourceJobs.set(++nextResourceId, { resources, sent: false, location: workbench.location })
     await sendResources()
   }
 
@@ -363,6 +324,9 @@ async function activate(context) {
 
   const handlers = {
     'orca.openWorkbench': () => openWorkbench(),
+    'orca.openSidebar': () => openWorkbench(undefined, 'sidebar'),
+    'orca.openProjects': () => openWorkbench(undefined, 'projects'),
+    'orca.openEditor': () => openWorkbench(undefined, 'editor'),
     'orca.openWorkspace': () => openWorkbench(),
     'orca.openResource': (uri, selected) => openResources(uri, selected),
     'orca.openLocalFolder': () => pickResources(true),
@@ -377,38 +341,25 @@ async function activate(context) {
       await uninstallWindowsMenu(context.globalStorageUri.fsPath)
       void vscode.window.showInformationMessage('已移除 Orca 的 Windows 右键菜单。')
     },
-    'orca.connectLocal': connectLocal,
-    'orca.connectPairing': async () => {
-      const input = await vscode.window.showInputBox({
-        title: 'Orca 配对',
-        prompt: '粘贴本机 Orca 的运行时配对链接',
-        password: true,
-        ignoreFocusOut: true
-      })
-      if (input) {
-        await savePairing(input)
-        await openWorkbench()
-      }
-    },
+    'orca.connectLocal': () => connectLocal(),
+    'orca.connectAuxiliary': () => connectLocal('sidebar'),
+    'orca.connectProjects': () => connectLocal('projects'),
+    'orca.connectPairing': () => connectPairing(),
+    'orca.connectAuxiliaryPairing': () => connectPairing('sidebar'),
+    'orca.connectProjectsPairing': () => connectPairing('projects'),
     'orca.disconnect': async () => {
       sessionEditors.closeAll()
-      panel?.dispose()
+      workbench.get('editor')?.view.dispose()
       pendingNotification = undefined
+      resourceJobs.clear()
       await context.secrets.delete(SECRET_KEY)
       pairing = null
       await vscode.commands.executeCommand('setContext', 'orca.connected', false)
+      await workbench.reloadAll()
     },
-    'orca.refresh': async () => {
-      if (!panel || !pairing) {
-        return openWorkbench()
-      }
-      channel = undefined
-      clientReady = false
-      for (const job of resourceJobs.values()) {
-        job.sent = false
-      }
-      panel.webview.html = await webviewHtml(panel.webview, context.extensionUri, pairing)
-    },
+    'orca.refresh': () => refreshWorkbench(),
+    'orca.refreshSidebar': () => refreshWorkbench('sidebar'),
+    'orca.refreshProjects': () => refreshWorkbench('projects'),
     'orca.settings': () =>
       vscode.commands.executeCommand(
         'workbench.action.openSettings',
@@ -434,7 +385,7 @@ async function activate(context) {
       })
     )
   }
-  context.subscriptions.push({ dispose: () => panel?.dispose() })
+  context.subscriptions.push(workbench)
   const stored = await context.secrets.get(SECRET_KEY)
   if (stored) {
     try {
@@ -444,6 +395,7 @@ async function activate(context) {
       await context.secrets.delete(SECRET_KEY)
     }
   }
+  workbench.register()
   context.subscriptions.push(
     vscode.window.registerWebviewPanelSerializer('orca.sessionEditor', {
       deserializeWebviewPanel: async (restoredPanel, state) =>

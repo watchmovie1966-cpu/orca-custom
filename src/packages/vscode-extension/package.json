@@ -1,7 +1,7 @@
 {
   "name": "orca-workbench",
   "displayName": "Orca Workbench",
-  "version": "0.5.1",
+  "version": "0.7.0",
   "description": "在 Webview 中使用完整 Orca 工作区，支持本机文件、资源管理器右键打开与本机后端。",
   "categories": [
     "Other"
@@ -27,6 +27,18 @@
           "title": "Orca",
           "icon": "media/orca.svg"
         }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "orca-auxiliary",
+          "title": "Orca",
+          "icon": "media/orca.svg"
+        },
+        {
+          "id": "orca-projects",
+          "title": "项目与会话",
+          "icon": "media/projects.svg"
+        }
       ]
     },
     "views": {
@@ -36,9 +48,35 @@
           "name": "Orca 工作区",
           "icon": "media/orca.svg"
         }
+      ],
+      "orca-auxiliary": [
+        {
+          "type": "webview",
+          "id": "orca.auxiliaryWorkbench",
+          "name": "Orca 工作区",
+          "icon": "media/orca.svg"
+        }
+      ],
+      "orca-projects": [
+        {
+          "type": "webview",
+          "id": "orca.projectNavigator",
+          "name": "项目与会话",
+          "icon": "media/projects.svg"
+        }
       ]
     },
     "commands": [
+      {
+        "command": "orca.openSidebar",
+        "title": "Orca: 在辅助侧边栏打开",
+        "icon": "$(layout-sidebar-right)"
+      },
+      {
+        "command": "orca.openEditor",
+        "title": "Orca: 在编辑区打开",
+        "icon": "$(go-to-file)"
+      },
       {
         "command": "orca.openWorkbench",
         "title": "Orca: 打开工作区",
@@ -94,6 +132,37 @@
       {
         "command": "orca.uninstallWindowsMenu",
         "title": "Orca: 移除 Windows 资源管理器右键菜单"
+      },
+      {
+        "command": "orca.connectAuxiliary",
+        "title": "Orca: 连接辅助侧边栏后端"
+      },
+      {
+        "command": "orca.connectAuxiliaryPairing",
+        "title": "Orca: 使用配对链接连接辅助侧边栏"
+      },
+      {
+        "command": "orca.refreshSidebar",
+        "title": "Orca: 重新加载辅助侧边栏",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "orca.openProjects",
+        "title": "Orca: 查看项目与会话",
+        "icon": "media/projects.svg"
+      },
+      {
+        "command": "orca.connectProjects",
+        "title": "Orca: 连接项目与会话后端"
+      },
+      {
+        "command": "orca.connectProjectsPairing",
+        "title": "Orca: 配对项目与会话后端"
+      },
+      {
+        "command": "orca.refreshProjects",
+        "title": "Orca: 刷新项目与会话",
+        "icon": "$(refresh)"
       }
     ],
     "configuration": {
@@ -124,6 +193,66 @@
           "command": "orca.refresh",
           "when": "view == orca.launcher",
           "group": "navigation@2"
+        },
+        {
+          "command": "orca.openEditor",
+          "when": "view == orca.auxiliaryWorkbench",
+          "group": "navigation@1"
+        },
+        {
+          "command": "orca.refreshSidebar",
+          "when": "view == orca.auxiliaryWorkbench",
+          "group": "navigation@2"
+        },
+        {
+          "command": "orca.openSidebar",
+          "when": "view == orca.launcher",
+          "group": "open@1"
+        },
+        {
+          "command": "orca.connectAuxiliary",
+          "when": "view == orca.auxiliaryWorkbench",
+          "group": "connection@1"
+        },
+        {
+          "command": "orca.connectAuxiliaryPairing",
+          "when": "view == orca.auxiliaryWorkbench",
+          "group": "connection@2"
+        },
+        {
+          "command": "orca.disconnect",
+          "when": "view == orca.auxiliaryWorkbench && orca.connected",
+          "group": "connection@3"
+        },
+        {
+          "command": "orca.settings",
+          "when": "view == orca.auxiliaryWorkbench",
+          "group": "settings"
+        },
+        {
+          "command": "orca.refreshProjects",
+          "when": "view == orca.projectNavigator",
+          "group": "navigation@1"
+        },
+        {
+          "command": "orca.openWorkbench",
+          "when": "view == orca.projectNavigator",
+          "group": "navigation@2"
+        },
+        {
+          "command": "orca.connectProjects",
+          "when": "view == orca.projectNavigator",
+          "group": "connection@1"
+        },
+        {
+          "command": "orca.connectProjectsPairing",
+          "when": "view == orca.projectNavigator",
+          "group": "connection@2"
+        },
+        {
+          "command": "orca.openProjects",
+          "when": "view == orca.auxiliaryWorkbench",
+          "group": "navigation@3"
         }
       ],
       "commandPalette": [
@@ -142,6 +271,30 @@
         {
           "command": "orca.uninstallWindowsMenu",
           "when": "isWindows"
+        },
+        {
+          "command": "orca.connectAuxiliary",
+          "when": "false"
+        },
+        {
+          "command": "orca.connectAuxiliaryPairing",
+          "when": "false"
+        },
+        {
+          "command": "orca.refreshSidebar",
+          "when": "false"
+        },
+        {
+          "command": "orca.connectProjects",
+          "when": "false"
+        },
+        {
+          "command": "orca.connectProjectsPairing",
+          "when": "false"
+        },
+        {
+          "command": "orca.refreshProjects",
+          "when": "false"
         }
       ],
       "explorer/context": [
@@ -163,7 +316,9 @@
   "activationEvents": [
     "onStartupFinished",
     "onUri",
+    "onView:orca.auxiliaryWorkbench",
     "onView:orca.launcher",
+    "onView:orca.projectNavigator",
     "onWebviewPanel:orca.chat",
     "onWebviewPanel:orca.sessionEditor"
   ],
@@ -171,7 +326,7 @@
     "ui"
   ],
   "engines": {
-    "vscode": "^1.100.0"
+    "vscode": "^1.151.0"
   },
   "capabilities": {
     "untrustedWorkspaces": {

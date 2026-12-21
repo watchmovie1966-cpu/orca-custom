@@ -2,6 +2,10 @@ export function isVSCodeClient(): boolean {
   return typeof window !== 'undefined' && window.__ORCA_VSCODE__ === true
 }
 
+export function isVSCodeProjectNavigator(): boolean {
+  return isVSCodeClient() && window.__ORCA_VSCODE_VIEW__ === 'projects'
+}
+
 export function isVSCodeLocalHost(ownerHostId: string): boolean {
   if (!isVSCodeClient()) {
     return false
@@ -18,5 +22,6 @@ declare global {
   interface Window {
     __ORCA_VSCODE__?: boolean
     __ORCA_VSCODE_ENVIRONMENT_ID__?: string
+    __ORCA_VSCODE_VIEW__?: 'projects'
   }
 }

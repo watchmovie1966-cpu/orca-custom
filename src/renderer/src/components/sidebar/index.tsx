@@ -76,24 +76,27 @@ const MIN_WIDTH = 220
 const MAX_WIDTH = 500
 
 type SidebarProps = {
+  standaloneWidth?: number
   worktreeScrollOffsetRef: React.MutableRefObject<number>
   worktreeScrollAnchorRef: React.MutableRefObject<VirtualizedScrollAnchor>
 }
 
 function Sidebar({
+  standaloneWidth,
   worktreeScrollOffsetRef,
   worktreeScrollAnchorRef
 }: SidebarProps): React.JSX.Element {
+  const standalone = standaloneWidth !== undefined
   const sidebarsSwapped = useSidebarsSwapped()
   // Whether the list shows: collapsed on a rail page (rail on) while the saved choice stays.
-  const sidebarOpen = useAppStore(selectWorkspaceListOpen)
+  const sidebarOpen = useAppStore(selectWorkspaceListOpen) || standalone
   // Why the saved choice: a rail page only hides the rows (zero width, inert), so their drafts, open dialogs, sort
   // session and smart-sort latch survive the visit; only the user's own collapse unmounts them.
-  const rowsMounted = useAppStoreKey('sidebarOpen')
-  const hiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
+  const rowsMounted = useAppStoreKey('sidebarOpen') || standalone
+  const hiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList) && !standalone
   useRailPageListFocusRelease(hiddenByRailPage)
-  const savedSidebarWidth = useAppStoreKey('sidebarWidth')
-  const sidebarWidth = sidebarWidthForPlacement(savedSidebarWidth, sidebarsSwapped)
+  const savedWidth = useAppStoreKey('sidebarWidth')
+  const sidebarWidth = standaloneWidth ?? sidebarWidthForPlacement(savedWidth, sidebarsSwapped)
   const { setSidebarWidth, setAgentDashboardDrawerOpen, fetchAllWorktrees } = appStoreActions
   const repoCount = useAppStoreKey('repos', (s) => s.length)
   const startupWorktreeRefreshCompleted = useAppStoreKey('startupWorktreeRefreshCompleted')
@@ -189,8 +192,8 @@ function Sidebar({
   const { containerRef, onResizeStart } = useSidebarResize<HTMLDivElement>({
     isOpen: sidebarOpen,
     width: sidebarWidth,
-    minWidth: sidebarWidthForPlacement(MIN_WIDTH, sidebarsSwapped),
-    maxWidth: MAX_WIDTH,
+    minWidth: standalone ? 0 : sidebarWidthForPlacement(MIN_WIDTH, sidebarsSwapped),
+    maxWidth: standalone ? sidebarWidth : MAX_WIDTH,
     deltaSign: sidebarsSwapped ? -1 : 1,
     setWidth: setSidebarWidth,
     onDraftWidthChange: setSidebarLiveWidth
@@ -393,7 +396,7 @@ function Sidebar({
           ) : null}
         </div>
 
-        {sidebarOpen && (
+        {sidebarOpen && !standalone && (
           <SidebarResizeSeam drawerCoversSeam={drawerCoversSeam} onResizeStart={onResizeStart} />
         )}
       </div>

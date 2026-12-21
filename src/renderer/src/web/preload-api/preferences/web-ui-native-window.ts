@@ -2,8 +2,18 @@ import type { PreloadApi } from '../../../../../preload/api-types'
 import { noopUnsubscribe } from '../web-storage'
 
 // A browser tab has no OS window to ask, so its page's own focus and visibility stand in.
+function isWebWindowShown(): boolean {
+  return document.visibilityState === 'visible'
+}
+
 function isWebWindowActive(): boolean {
-  return document.visibilityState === 'visible' && document.hasFocus()
+  return isWebWindowShown() && document.hasFocus()
+}
+
+function onWebWindowShownChanged(callback: (shown: boolean) => void): () => void {
+  const relay = (): void => callback(isWebWindowShown())
+  document.addEventListener('visibilitychange', relay)
+  return () => document.removeEventListener('visibilitychange', relay)
 }
 
 function onWebWindowActiveChanged(callback: (active: boolean) => void): () => void {
@@ -37,6 +47,9 @@ export function createWebUiNativeWindowApi() {
     onMaximizeChanged: () => noopUnsubscribe,
     isWindowActive: () => Promise.resolve(isWebWindowActive()),
     onWindowActiveChanged: onWebWindowActiveChanged,
+    // The generic fallback returns false, which permanently pauses visible terminal output.
+    isWindowShown: () => Promise.resolve(isWebWindowShown()),
+    onWindowShownChanged: onWebWindowShownChanged,
     requestClose: () => {},
     popupMenu: () => {},
     openSettings: () => {},

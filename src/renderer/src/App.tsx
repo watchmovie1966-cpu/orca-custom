@@ -57,9 +57,11 @@ import { isManagedAuthBlocked } from '../../shared/orca-profiles/orca-managed-au
 import { ManagedSignInGateHost } from './components/orca-profiles/ManagedSignInGateHost'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getVSCodeSessionEditor } from './web/vscode/session-editor-state'
+import { isVSCodeProjectNavigator } from './app-shell/platform/vscode-client'
 import { lazyWithRetry } from './app-shell/startup/lazy-with-retry'
 
 const SessionEditor = lazyWithRetry(() => import('./web/vscode/SessionEditor'))
+const ProjectNavigator = lazyWithRetry(() => import('./web/vscode/ProjectNavigator'))
 
 // Local browser pages and the Space window have no event source on paired web clients.
 const desktop = !isWebClientLocation()
@@ -175,6 +177,10 @@ function App(): React.JSX.Element {
                   {getVSCodeSessionEditor() ? (
                     <Suspense fallback={null}>
                       <SessionEditor />
+                    </Suspense>
+                  ) : isVSCodeProjectNavigator() ? (
+                    <Suspense fallback={null}>
+                      <ProjectNavigator />
                     </Suspense>
                   ) : (
                     <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />

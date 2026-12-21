@@ -1,4 +1,5 @@
 import { getVSCodeSessionEditor } from '../vscode/session-editor-state'
+import { isVSCodeProjectNavigator } from '@/app-shell/platform/vscode-client'
 
 export const SETTINGS_STORAGE_KEY = 'orca.web.settings.v1'
 
@@ -44,12 +45,14 @@ export function writeJson<T>(key: string, value: T): void {
 
 export function resolveWebStorageKey(key: string): string {
   const editor = getVSCodeSessionEditor()
-  return editor &&
-    (key === UI_STORAGE_KEY ||
-      key === SESSION_STORAGE_KEY ||
-      key.startsWith(`${SESSION_STORAGE_KEY}.`))
-    ? `orca.vscode.editor.${editor.id}.${key}`
-    : key
+  const uiState =
+    key === UI_STORAGE_KEY ||
+    key === SESSION_STORAGE_KEY ||
+    key.startsWith(`${SESSION_STORAGE_KEY}.`)
+  if (editor && uiState) {
+    return `orca.vscode.editor.${editor.id}.${key}`
+  }
+  return isVSCodeProjectNavigator() && uiState ? `orca.vscode.projects.${key}` : key
 }
 
 export function cloneJson<T>(value: T): T {

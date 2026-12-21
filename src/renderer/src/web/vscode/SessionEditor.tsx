@@ -108,7 +108,7 @@ export default function SessionEditor(): React.JSX.Element {
           size="sm"
           onClick={() => void requestVSCodeHost('returnSessionEditor')}
         >
-          {t('vscode.returnToWorkbench', 'Move Back to Orca Workbench')}
+          {t('vscode.returnToWorkbench', 'Move Back to Workbench')}
         </Button>
       </div>
       {!ready ? (

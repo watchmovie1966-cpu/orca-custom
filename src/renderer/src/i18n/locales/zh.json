@@ -35471,7 +35471,7 @@
     "repoIconPng": "仓库图标必须是 PNG 文件。",
     "repoIconSize": "仓库图标不能超过 256KB。",
     "moveToEditor": "移到新的 VS Code 标签页",
-    "returnToWorkbench": "移回 Orca 工作区",
+    "returnToWorkbench": "移回工作区",
     "connectingSession": "正在接入会话…",
     "movingSession": "正在移交会话…",
     "sessionInEditor": "此会话已在独立的 VS Code 编辑区标签页中打开。",

@@ -10,6 +10,9 @@ import {
   structuredAgentSessionOwnerForTab
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
+import { isVSCodeProjectNavigator } from '@/app-shell/platform/vscode-client'
+import { requestVSCodeHost } from '@/web/vscode/host-bridge'
+import { toast } from 'sonner'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import {
   structuredChatTabActivationParams,
@@ -51,6 +54,27 @@ export function activateStructuredAgentSessionTab(args: {
   )
   if (!tab) {
     return false
+  }
+  if (isVSCodeProjectNavigator()) {
+    const environmentId = window.__ORCA_VSCODE_ENVIRONMENT_ID__
+    if (
+      !environmentId ||
+      !tab.agentSessionAgent ||
+      structuredAgentSessionOwnerForTab(state, tab) !==
+        `runtime:${encodeURIComponent(environmentId)}`
+    ) {
+      return false
+    }
+    void requestVSCodeHost('openSessionEditor', {
+      environmentId,
+      worktreeId: args.worktreeId,
+      tabId: tab.id,
+      groupId: tab.groupId,
+      sessionId: tab.entityId,
+      agent: tab.agentSessionAgent,
+      title: tab.customLabel || tab.label || 'Chat'
+    }).catch((error) => toast.error(error instanceof Error ? error.message : String(error)))
+    return true
   }
   state.focusGroup(args.worktreeId, tab.groupId)
   state.activateTab(tab.id, { worktreeId: args.worktreeId })

@@ -35591,7 +35591,7 @@
     "repoIconPng": "Repo icons must be PNG files.",
     "repoIconSize": "Repo icon image must be 256KB or smaller.",
     "moveToEditor": "Move to New VS Code Tab",
-    "returnToWorkbench": "Move Back to Orca Workbench",
+    "returnToWorkbench": "Move Back to Workbench",
     "connectingSession": "Connecting to session…",
     "movingSession": "Moving session…",
     "sessionInEditor": "This session is open in a separate VS Code editor tab.",

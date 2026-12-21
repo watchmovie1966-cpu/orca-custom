@@ -9,6 +9,8 @@ import type { ExecutionHostId } from '../../../../../shared/execution-host/execu
 import type { EphemeralVmWorkspaceLifecycleResult } from '../../../../../shared/remote-runtime/ephemeral-vm-store/ephemeral-vm-runtimes'
 import { ephemeralVmErrorText } from '@/runtime/ephemeral-vm/ephemeral-vm-error-copy'
 import { ephemeralVmFailureFromError } from '../../../../../shared/remote-runtime/ephemeral-vm-recipes/ephemeral-vm-failure-copy'
+import { isVSCodeProjectNavigator } from '@/app-shell/platform/vscode-client'
+import { appStoreActions } from '@/store/actions'
 
 /** Coded failures render through the catalog; a thrown IPC error only has its message. */
 async function settleLifecycleCall(
@@ -26,6 +28,10 @@ export async function activateWorktreeFromSidebar(
   executionHostId?: ExecutionHostId,
   options?: { revealInSidebar?: boolean }
 ): Promise<void> {
+  if (isVSCodeProjectNavigator()) {
+    appStoreActions.setActiveWorktree(worktreeId, executionHostId)
+    return
+  }
   const workspaceScope = parseWorkspaceKey(worktreeId)
   if (workspaceScope?.type === 'folder') {
     activateAndRevealFolderWorkspace(workspaceScope.folderWorkspaceId, {

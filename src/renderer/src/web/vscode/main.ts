@@ -80,6 +80,9 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
         ? sessionEditorSchema.parse(message.sessionEditor)
         : null
     initializeSessionEditor(sessionEditor)
+    if ('location' in message && message.location === 'projects') {
+      window.__ORCA_VSCODE_VIEW__ = 'projects'
+    }
     vscode.setState(sessionEditor ? { version: 2, sessionEditor } : { version: 1 })
     const offer = parseWebPairingInput(message.pairingInput)
     if (!offer) {
@@ -95,6 +98,10 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     started = true
     void import('../main')
       .then(async () => {
+        if ('location' in message && message.location === 'sidebar') {
+          const { installVSCodeSidebarLayout } = await import('./sidebar-layout')
+          installVSCodeSidebarLayout()
+        }
         const { installSessionEditorDrafts } = await import('./session-editor-drafts')
         installSessionEditorDrafts()
         const { installVSCodeNotificationNavigation } = await import('./notification-navigation')

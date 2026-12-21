@@ -5,7 +5,7 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
   const state = createSessionEditorState()
   const panels = new Map()
   const returnedDrafts = new Map()
-  let main
+  const mains = new Map()
   let disposing = false
   const snapshot = () => state.snapshot()
   const post = async (record, type, value) => {
@@ -18,9 +18,13 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
       return false
     }
   }
+  const postMains = async (type, value) => {
+    const sent = await Promise.all([...mains.values()].map((main) => post(main, type, value)))
+    return sent.some(Boolean)
+  }
   const returnDraft = (value) => {
     returnedDrafts.set(value.session.sessionId, value)
-    void post(main, 'orca.sessionDraft', value).then((sent) => {
+    void postMains('orca.sessionDraft', value).then((sent) => {
       if (sent && returnedDrafts.get(value.session.sessionId) === value) {
         returnedDrafts.delete(value.session.sessionId)
       }
@@ -33,7 +37,7 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
         .filter((entry) => entry.phase === 'pending')
         .map((entry) => ({ id: 'pending', session: entry.session }))
     ]
-    post(main, 'orca.sessionEditors', { editors })
+    postMains('orca.sessionEditors', { editors })
     for (const record of panels.values()) {
       post(record, 'orca.sessionEditors', { editors })
     }
@@ -71,12 +75,11 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
     }
     const panel =
       restoredPanel ||
-      vscode.window.createWebviewPanel(
-        'orca.sessionEditor',
-        `Orca · ${session.title.slice(0, 80)}`,
-        vscode.ViewColumn.Active,
-        { enableScripts: true, retainContextWhenHidden: true }
-      )
+      vscode.window.createWebviewPanel('orca.sessionEditor', '', vscode.ViewColumn.Active, {
+        enableScripts: true,
+        retainContextWhenHidden: true
+      })
+    panel.title = ''
     panel.webview.options = {
       enableScripts: true,
       localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist', 'web')]
@@ -161,7 +164,8 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
       return true
     },
     attachMain(panel, channel) {
-      main = { panel, channel }
+      const main = { panel, channel }
+      mains.set(panel.webview, main)
       broadcast()
       for (const draft of returnedDrafts.values()) {
         returnDraft(draft)
@@ -171,6 +175,9 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
           post(main, 'orca.sessionDraft', { session: record.entry.session, draft: record.draft })
         }
       }
+    },
+    detachMain(webview) {
+      mains.delete(webview)
     },
     async request(method, value, webview) {
       const record = [...panels.values()].find((candidate) => candidate.panel.webview === webview)
@@ -208,7 +215,7 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
             throw new Error('草稿过大。')
           }
           record.draft = value
-          post(main, 'orca.sessionDraft', { session: record.entry.session, draft: value })
+          postMains('orca.sessionDraft', { session: record.entry.session, draft: value })
           return
         case 'focusSessionEditor':
           panels.get(value)?.panel.reveal(vscode.ViewColumn.Active)
