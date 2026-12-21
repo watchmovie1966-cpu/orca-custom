@@ -1,4 +1,4 @@
-# Orca Workbench 0.7.1
+# Orca Workbench 0.7.2
 
 在 VS Code 侧边栏或编辑区的 Webview 中运行完整 Orca 工作区，连接现有的本机 Orca 1.4.312 后端。
 
@@ -7,7 +7,7 @@
 ## 安装与使用
 
 1. 使用 VS Code **1.151.0 或更新版本**，先启动本机 Orca。
-2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.7.1.vsix`。
+2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.7.2.vsix`。
 3. 打开一个可信的本地目录，运行命令 **Orca: 连接本机后端**。
 4. 左侧活动栏的 **Orca** 图标保留原有快捷入口；点击 **打开 Orca 工作区**，仍在中间编辑区打开完整工作区。底部聊天图标及 **Orca: 打开工作区** 也保持此行为。
 5. 辅助侧边栏新增独立的 **Orca** 图标，点击后直接在辅助侧边栏中显示界面，不替换中间编辑器。也可运行 **Orca: 在辅助侧边栏打开**。未配对时在此视图内连接，连接完成后仍留在辅助侧边栏。
@@ -24,6 +24,8 @@
 ## 项目与会话辅助侧栏
 
 辅助侧边栏新增独立的 **项目与会话** 入口，也可执行 **Orca: 查看项目与会话**。完整工作区辅助侧栏的标题栏也提供此视图的图标入口。此视图直接复用原来的搜索框、项目、工作区和智能体/聊天会话树，保留展开、折叠、搜索和原有条目样式；不显示中间的聊天/终端区域和文件/Git 工具区。
+
+0.7.2 在 VS Code 编辑器操作区增加同一个“项目与会话”图标。将 `workbench.editor.editorActionsLocation` 设置为 `titleBar` 时，图标显示在窗口顶部，与 Claude、Codex 等编辑器操作按钮并列；使用默认布局时随 VS Code 显示在编辑器工具栏。点击图标直接打开现有的项目与会话辅助侧栏，保留当前编辑器；重复点击复用原视图。
 
 列表宽度随 VS Code 侧栏调整，原来的完整工作区辅助侧栏、左侧快捷入口和编辑区保持可用。项目列表视图的 UI 与工作区选择存储单独隔离，折叠侧栏时保留页面上下文。
 
@@ -87,7 +89,7 @@ node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-
 然后在扩展目录使用 `@vscode/vsce` 打包：
 
 ```powershell
-vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.7.1.vsix
+vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.7.2.vsix
 ```
 
 Windows 构建使用系统 .NET Framework C# 编译器生成资源管理器启动器和剪贴板/通知辅助服务；通知构建还需要 Windows 10/11 SDK 和 .NET Framework 4.7.2 或更新版本的引用程序集。宿主 PDF/Git 服务通过 Rolldown 打包。Windows 原生能力仅在 Windows 构建中提供，使用者无需安装 SDK。
