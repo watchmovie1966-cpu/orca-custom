@@ -1,4 +1,4 @@
-# Orca Workbench 0.7.0
+# Orca Workbench 0.7.1
 
 在 VS Code 侧边栏或编辑区的 Webview 中运行完整 Orca 工作区，连接现有的本机 Orca 1.4.312 后端。
 
@@ -7,7 +7,7 @@
 ## 安装与使用
 
 1. 使用 VS Code **1.151.0 或更新版本**，先启动本机 Orca。
-2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.7.0.vsix`。
+2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.7.1.vsix`。
 3. 打开一个可信的本地目录，运行命令 **Orca: 连接本机后端**。
 4. 左侧活动栏的 **Orca** 图标保留原有快捷入口；点击 **打开 Orca 工作区**，仍在中间编辑区打开完整工作区。底部聊天图标及 **Orca: 打开工作区** 也保持此行为。
 5. 辅助侧边栏新增独立的 **Orca** 图标，点击后直接在辅助侧边栏中显示界面，不替换中间编辑器。也可运行 **Orca: 在辅助侧边栏打开**。未配对时在此视图内连接，连接完成后仍留在辅助侧边栏。
@@ -16,6 +16,8 @@
 左侧快捷入口保留打开本机文件/文件夹、连接本机后端、配对和插件设置。辅助侧边栏的标题栏提供 **在编辑区打开** 和重新加载按钮。编辑区及独立会话标签、底部入口仍只显示图标。
 
 辅助侧边栏和编辑区使用独立的 Webview 通道，可同时保留。切换辅助侧边栏中的其他视图或折叠辅助侧边栏会保留页面上下文，不关闭后端会话。视图位置遵循 VS Code 布局，辅助侧边栏通常位于右侧；可拖动边缘调整宽度。
+
+0.7.1 将系统通知去重移到共享的扩展宿主：编辑区、完整辅助侧栏、项目与会话及独立聊天标签同时收到同一事件时，只提交一条通知，后续提示音也只由成功提交的视图触发。通知身份按配对环境、执行主机和事件区分；无事件 ID 的终端铃声采用一秒内容去重。原生提交失败后允许重试，刷新单个视图不会重置宿主去重记录。
 
 辅助侧边栏宽度不超过 700px 时，初次加载和切换工作区会收起 Orca 内部的项目栏、工具栏，为聊天和终端留出空间；仍可通过原有切换按钮打开它们。此行为只作用于辅助侧边栏 Webview。
 
@@ -85,7 +87,7 @@ node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-
 然后在扩展目录使用 `@vscode/vsce` 打包：
 
 ```powershell
-vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.7.0.vsix
+vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.7.1.vsix
 ```
 
 Windows 构建使用系统 .NET Framework C# 编译器生成资源管理器启动器和剪贴板/通知辅助服务；通知构建还需要 Windows 10/11 SDK 和 .NET Framework 4.7.2 或更新版本的引用程序集。宿主 PDF/Git 服务通过 Rolldown 打包。Windows 原生能力仅在 Windows 构建中提供，使用者无需安装 SDK。

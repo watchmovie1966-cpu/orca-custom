@@ -1,7 +1,7 @@
 {
   "name": "orca-workbench",
   "displayName": "Orca Workbench",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "在 Webview 中使用完整 Orca 工作区，支持本机文件、资源管理器右键打开与本机后端。",
   "categories": [
     "Other"
@@ -17,7 +17,7 @@
   "scripts": {
     "vscode:prepublish": "node scripts/validate-build.mjs",
     "build": "node scripts/build.mjs",
-    "test:security": "node --test security.test.cjs notification-targets.test.cjs session-editor-state.test.cjs services/pdf.test.mjs"
+    "test:security": "node --test security.test.cjs notification-targets.test.cjs notification-delivery.test.cjs session-editor-state.test.cjs services/pdf.test.mjs"
   },
   "contributes": {
     "viewsContainers": {

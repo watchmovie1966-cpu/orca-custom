@@ -21,6 +21,7 @@ const NON_UNIT_TEST_RUNNERS = [
     include: [
       'src/packages/vscode-extension/security.test.cjs',
       'src/packages/vscode-extension/notification-targets.test.cjs',
+      'src/packages/vscode-extension/notification-delivery.test.cjs',
       'src/packages/vscode-extension/session-editor-state.test.cjs',
       'src/packages/vscode-extension/services/pdf.test.mjs'
     ],
