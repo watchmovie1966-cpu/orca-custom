@@ -13,9 +13,15 @@ export type AppRailAutoHide = {
   navHandlers: Pick<React.HTMLAttributes<HTMLElement>, 'onFocusCapture' | 'onBlurCapture'>
 }
 
-function keyboardFocusIn(rail: HTMLElement): boolean {
+function keyboardFocusIn(rail: HTMLElement, keyboardIntent: boolean): boolean {
   const active = document.activeElement
-  return active instanceof HTMLElement && rail.contains(active) && active.matches(':focus-visible')
+  return (
+    keyboardIntent &&
+    document.hasFocus() &&
+    active instanceof HTMLElement &&
+    rail.contains(active) &&
+    active.matches(':focus-visible')
+  )
 }
 
 // Why aria-expanded, not data-state: the rail's menu triggers are also tooltip triggers, and Radix lets the tooltip's
@@ -36,6 +42,7 @@ function clearTimer(timerRef: React.RefObject<number | null>): void {
 function scheduleHide(
   hideTimerRef: React.RefObject<number | null>,
   pointerInsideRef: React.RefObject<boolean>,
+  keyboardIntentRef: React.RefObject<boolean>,
   railRef: React.RefObject<HTMLElement | null>,
   setPeeking: (peeking: boolean) => void
 ): void {
@@ -48,8 +55,8 @@ function scheduleHide(
       return
     }
     // Menus close by many paths, so re-check on the same grace instead of hooking each one.
-    if (railMenuOpen(rail) || keyboardFocusIn(rail)) {
-      scheduleHide(hideTimerRef, pointerInsideRef, railRef, setPeeking)
+    if (railMenuOpen(rail) || keyboardFocusIn(rail, keyboardIntentRef.current)) {
+      scheduleHide(hideTimerRef, pointerInsideRef, keyboardIntentRef, railRef, setPeeking)
       return
     }
     // A control the pointer clicked keeps focus after the rail slides away; drop it so nothing focused sits off-screen.
@@ -72,6 +79,7 @@ export function useAppRailAutoHide(
 ): AppRailAutoHide {
   const [peeking, setPeeking] = useState(false)
   const pointerInsideRef = useRef(false)
+  const keyboardIntentRef = useRef(true)
   const openTimerRef = useRef<number | null>(null)
   const hideTimerRef = useRef<number | null>(null)
 
@@ -86,7 +94,7 @@ export function useAppRailAutoHide(
   const pointerLeft = useCallback((): void => {
     pointerInsideRef.current = false
     if (peeking) {
-      scheduleHide(hideTimerRef, pointerInsideRef, railRef, setPeeking)
+      scheduleHide(hideTimerRef, pointerInsideRef, keyboardIntentRef, railRef, setPeeking)
     }
   }, [peeking, railRef])
 
@@ -103,7 +111,42 @@ export function useAppRailAutoHide(
   // A peek that opened with the pointer elsewhere (keyboard focus, or turning auto-hide on) still needs a hide check.
   useEffect(() => {
     if (autoHide && peeking && !pointerInsideRef.current) {
-      scheduleHide(hideTimerRef, pointerInsideRef, railRef, setPeeking)
+      scheduleHide(hideTimerRef, pointerInsideRef, keyboardIntentRef, railRef, setPeeking)
+    }
+  }, [autoHide, peeking, railRef])
+
+  // Menu focus recovery can match :focus-visible even after a mouse selection.
+  useEffect(() => {
+    const pointerDown = (): void => {
+      keyboardIntentRef.current = false
+      if (autoHide && peeking && !pointerInsideRef.current) {
+        scheduleHide(hideTimerRef, pointerInsideRef, keyboardIntentRef, railRef, setPeeking)
+      }
+    }
+    const keyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') {
+        keyboardIntentRef.current = true
+      }
+    }
+    const focus = (): void => {
+      keyboardIntentRef.current = true
+    }
+    const blur = (): void => {
+      pointerInsideRef.current = false
+      clearTimer(openTimerRef)
+      if (autoHide && peeking) {
+        scheduleHide(hideTimerRef, pointerInsideRef, keyboardIntentRef, railRef, setPeeking)
+      }
+    }
+    document.addEventListener('pointerdown', pointerDown, true)
+    document.addEventListener('keydown', keyDown, true)
+    window.addEventListener('focus', focus)
+    window.addEventListener('blur', blur)
+    return () => {
+      document.removeEventListener('pointerdown', pointerDown, true)
+      document.removeEventListener('keydown', keyDown, true)
+      window.removeEventListener('focus', focus)
+      window.removeEventListener('blur', blur)
     }
   }, [autoHide, peeking, railRef])
 
@@ -161,6 +204,7 @@ export function useAppRailAutoHide(
         const target = event.target
         if (
           target instanceof HTMLElement &&
+          keyboardIntentRef.current &&
           railRef.current?.contains(target) &&
           target.matches(':focus-visible')
         ) {
@@ -170,7 +214,7 @@ export function useAppRailAutoHide(
       },
       onBlurCapture: () => {
         if (peeking && !pointerInsideRef.current) {
-          scheduleHide(hideTimerRef, pointerInsideRef, railRef, setPeeking)
+          scheduleHide(hideTimerRef, pointerInsideRef, keyboardIntentRef, railRef, setPeeking)
         }
       }
     }
