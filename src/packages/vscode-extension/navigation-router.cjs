@@ -17,7 +17,10 @@ function createNavigationRouter(vscode, getPairing, workbench, sessionEditors, o
         return
       }
       job.sentTo = surface.channel
-      sessionEditors.returnToWorkbench(job.target)
+      if (sessionEditors.revealSession(job.target)) {
+        pending.delete(surface.location)
+        return
+      }
       if (
         !(await workbench.post(surface, 'orca.openNotification', {
           id: job.id,
@@ -48,6 +51,9 @@ function createNavigationRouter(vscode, getPairing, workbench, sessionEditors, o
       }
       pending.clear()
       const parsed = parseNotificationTarget(target)
+      if (parsed && sessionEditors.revealSession(parsed)) {
+        return
+      }
       const job = parsed
         ? { id: ++sequence, target: parsed, environmentId: pairing.environmentId }
         : null
@@ -68,19 +74,30 @@ function createNavigationRouter(vscode, getPairing, workbench, sessionEditors, o
         throw new Error('请先连接 Orca。')
       }
       const session = parseSessionEditor(value, getPairing()?.environmentId)
-      const location = navigationSetting(vscode, 'projectSessionOpenLocation').value
+      const source = ['editor', 'projectsEditor', 'sidebar', 'projects'].find(
+        (location) => workbench.get(location)?.view.webview === webview
+      )
+      if (!source) {
+        throw new Error('无法识别项目列表所属的界面。')
+      }
+      const target = {
+        surface: 'agent-session',
+        worktreeId: session.worktreeId,
+        tabId: `agent-session:${session.sessionId}`,
+        sessionId: session.sessionId
+      }
+      pending.clear()
+      if (sessionEditors.revealSession(target)) {
+        return { ok: true, location: 'newTab' }
+      }
+      const location =
+        source === 'editor' || source === 'projectsEditor'
+          ? 'editor'
+          : navigationSetting(vscode, 'projectSessionOpenLocation').value
       if (location === 'newTab') {
         return sessionEditors.request('openSessionEditor', session, webview)
       }
-      await router.openTarget(
-        {
-          surface: 'agent-session',
-          worktreeId: session.worktreeId,
-          tabId: `agent-session:${session.sessionId}`,
-          sessionId: session.sessionId
-        },
-        location
-      )
+      await router.openTarget(target, location)
       return { ok: true, location }
     }
   }

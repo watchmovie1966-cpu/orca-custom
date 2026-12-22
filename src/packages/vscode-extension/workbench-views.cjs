@@ -172,7 +172,7 @@ function createWorkbenchViews(vscode, context, callbacks) {
         if (restoredPanel && restoredPanel !== existing.view) {
           restoredPanel.dispose()
         }
-        existing.view.reveal(vscode.ViewColumn.Active)
+        existing.view.reveal(existing.view.viewColumn ?? vscode.ViewColumn.Active)
         return
       }
       const panel =

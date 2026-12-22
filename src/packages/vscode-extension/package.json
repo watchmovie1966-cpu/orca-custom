@@ -1,7 +1,7 @@
 {
   "name": "orca-workbench",
   "displayName": "Orca Workbench",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "在 Webview 中使用完整 Orca 工作区，支持本机文件、资源管理器右键打开与本机后端。",
   "categories": [
     "Other"
@@ -176,7 +176,7 @@
       },
       {
         "command": "orca.configureProjectSessionLocation",
-        "title": "Orca: 配置项目会话打开位置",
+        "title": "Orca: 配置辅助侧栏会话打开位置",
         "icon": "$(go-to-file)"
       },
       {
@@ -224,13 +224,27 @@
           ],
           "default": "newTab",
           "scope": "window",
-          "description": "点击项目列表中的聊天会话时的打开位置。"
+          "description": "仅设置辅助侧边栏中项目与会话列表的打开位置，适用于完整工作区侧栏和独立项目列表。编辑区的列表在编辑区工作区内跳转；已在独立标签页打开的会话会定位到原标签，保留栏位和草稿。"
         },
         "orca.autoSplitSecondSessionEditor": {
           "type": "boolean",
           "default": false,
           "scope": "window",
-          "description": "自动将第二个独立会话标签页放到第一个会话的右侧，形成双栏。仅在当前恰好已有一个独立会话标签时生效；第三个及以后的标签、重复打开和重启恢复不自动分栏。默认关闭，使用当前编辑组。"
+          "description": "自动将第二个独立会话标签页放到第一个会话旁边，按分栏位置设置选择左侧或右侧。仅在当前恰好已有一个独立会话标签时生效；第三个及以后的标签、重复打开和重启恢复不自动分栏。默认关闭，使用当前编辑组。"
+        },
+        "orca.secondSessionEditorSide": {
+          "type": "string",
+          "enum": [
+            "right",
+            "left"
+          ],
+          "enumDescriptions": [
+            "将第二个独立会话标签页放到第一个的右侧。",
+            "将第二个独立会话标签页放到第一个的左侧。"
+          ],
+          "default": "right",
+          "scope": "window",
+          "description": "第二个独立会话的自动分栏位置。仅在开启自动分栏时生效，默认右侧。"
         },
         "orca.cliPath": {
           "type": "string",

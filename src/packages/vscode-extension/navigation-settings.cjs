@@ -8,7 +8,7 @@ const SETTINGS = {
     ]
   },
   projectSessionOpenLocation: {
-    title: '项目会话打开位置',
+    title: '辅助侧栏会话打开位置',
     fallback: 'newTab',
     choices: [
       { value: 'sidebar', label: '辅助侧栏工作区' },

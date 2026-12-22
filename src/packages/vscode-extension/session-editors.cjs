@@ -152,8 +152,15 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
     try {
       panel.webview.html = await webviewHtml(panel.webview, context.extensionUri, pairing)
       if (splitFrom) {
+        const side = vscode.workspace
+          .getConfiguration('orca')
+          .get('secondSessionEditorSide', 'right')
         panel.reveal(splitFrom.viewColumn ?? vscode.ViewColumn.Active)
-        await vscode.commands.executeCommand('workbench.action.moveEditorToRightGroup')
+        await vscode.commands.executeCommand(
+          side === 'left'
+            ? 'workbench.action.moveEditorToLeftGroup'
+            : 'workbench.action.moveEditorToRightGroup'
+        )
       }
     } catch (error) {
       panel.dispose()
@@ -162,21 +169,7 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
     return ready
   }
   return {
-    returnToWorkbench(target) {
-      for (const record of panels.values()) {
-        const session = record.entry.session
-        if (
-          session.environmentId === getPairing()?.environmentId &&
-          session.worktreeId === target.worktreeId &&
-          (target.sessionId
-            ? session.sessionId === target.sessionId
-            : session.tabId === target.tabId)
-        ) {
-          record.panel.dispose()
-        }
-      }
-    },
-    revealNotification(target) {
+    revealSession(target) {
       const record = [...panels.values()].find(
         ({ entry }) =>
           entry.session.environmentId === getPairing()?.environmentId &&

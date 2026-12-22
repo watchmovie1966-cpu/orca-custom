@@ -35,7 +35,7 @@ function registerSidebar(vscode, context, resolveWebviewView, resolveProjectsVie
                 'bell'
               ],
               [
-                `项目会话打开位置：${navigationSetting(vscode, 'projectSessionOpenLocation').label}`,
+                `辅助侧栏会话打开位置：${navigationSetting(vscode, 'projectSessionOpenLocation').label}`,
                 'orca.configureProjectSessionLocation',
                 'go-to-file'
               ]
