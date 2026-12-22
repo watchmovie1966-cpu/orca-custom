@@ -8,6 +8,8 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
   const mains = new Map()
   let disposing = false
   const snapshot = () => state.snapshot()
+  const reveal = (record) =>
+    record?.panel.reveal(record.panel.viewColumn ?? vscode.ViewColumn.Active)
   const post = async (record, type, value) => {
     try {
       return Boolean(
@@ -70,15 +72,23 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
     const { entry, created } = state.reserve(session, restoredId)
     if (!created) {
       restoredPanel?.dispose()
-      panels.get(entry.id)?.panel.reveal(vscode.ViewColumn.Active)
+      reveal(panels.get(entry.id))
       return panels.get(entry.id)?.ready ?? { ok: true, windowKey: entry.id }
     }
+    const splitFrom =
+      !restoredPanel &&
+      panels.size === 1 &&
+      vscode.workspace.getConfiguration('orca').get('autoSplitSecondSessionEditor', false) === true
+        ? [...panels.values()][0].panel
+        : null
     const panel =
       restoredPanel ||
-      vscode.window.createWebviewPanel('orca.sessionEditor', '', vscode.ViewColumn.Active, {
-        enableScripts: true,
-        retainContextWhenHidden: true
-      })
+      vscode.window.createWebviewPanel(
+        'orca.sessionEditor',
+        '',
+        splitFrom?.viewColumn ?? vscode.ViewColumn.Active,
+        { enableScripts: true, retainContextWhenHidden: true }
+      )
     panel.title = ''
     panel.webview.options = {
       enableScripts: true,
@@ -141,6 +151,10 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
     )
     try {
       panel.webview.html = await webviewHtml(panel.webview, context.extensionUri, pairing)
+      if (splitFrom) {
+        panel.reveal(splitFrom.viewColumn ?? vscode.ViewColumn.Active)
+        await vscode.commands.executeCommand('workbench.action.moveEditorToRightGroup')
+      }
     } catch (error) {
       panel.dispose()
       throw error
@@ -174,7 +188,7 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
       if (!record) {
         return false
       }
-      record.panel.reveal(record.panel.viewColumn ?? vscode.ViewColumn.Active)
+      reveal(record)
       return true
     },
     attachMain(panel, channel) {
@@ -198,7 +212,7 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
       switch (method) {
         case 'openSessionEditor':
           if (record) {
-            record.panel.reveal(vscode.ViewColumn.Active)
+            reveal(record)
             return { ok: true, windowKey: record.entry.id }
           }
           if (JSON.stringify(value).length > 8 * 1024 * 1024) {
@@ -232,7 +246,7 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
           postMains('orca.sessionDraft', { session: record.entry.session, draft: value })
           return
         case 'focusSessionEditor':
-          panels.get(value)?.panel.reveal(vscode.ViewColumn.Active)
+          reveal(panels.get(value))
           return
         case 'returnSessionEditor':
           if (!record && !panels.has(value)) {

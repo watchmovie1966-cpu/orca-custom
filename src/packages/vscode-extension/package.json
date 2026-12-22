@@ -1,7 +1,7 @@
 {
   "name": "orca-workbench",
   "displayName": "Orca Workbench",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "在 Webview 中使用完整 Orca 工作区，支持本机文件、资源管理器右键打开与本机后端。",
   "categories": [
     "Other"
@@ -225,6 +225,12 @@
           "default": "newTab",
           "scope": "window",
           "description": "点击项目列表中的聊天会话时的打开位置。"
+        },
+        "orca.autoSplitSecondSessionEditor": {
+          "type": "boolean",
+          "default": false,
+          "scope": "window",
+          "description": "自动将第二个独立会话标签页放到第一个会话的右侧，形成双栏。仅在当前恰好已有一个独立会话标签时生效；第三个及以后的标签、重复打开和重启恢复不自动分栏。默认关闭，使用当前编辑组。"
         },
         "orca.cliPath": {
           "type": "string",

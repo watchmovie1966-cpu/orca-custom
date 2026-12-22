@@ -1,4 +1,4 @@
-# Orca Workbench 0.8.2
+# Orca Workbench 0.8.3
 
 在 VS Code 侧边栏或编辑区的 Webview 中运行完整 Orca 工作区，连接现有的本机 Orca 1.4.312 后端。
 
@@ -7,7 +7,7 @@
 ## 安装与使用
 
 1. 使用 VS Code **1.151.0 或更新版本**，先启动本机 Orca。
-2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.8.2.vsix`。
+2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.8.3.vsix`。
 3. 打开一个可信的本地目录，运行命令 **Orca: 连接本机后端**。
 4. 左侧活动栏的 **Orca** 图标保留原有快捷入口；点击 **打开 Orca 工作区**，仍在中间编辑区打开完整工作区。底部聊天图标及 **Orca: 打开工作区** 也保持此行为。
 5. 辅助侧边栏新增独立的 **Orca** 图标，点击后直接在辅助侧边栏中显示界面，不替换中间编辑器。也可运行 **Orca: 在辅助侧边栏打开**。未配对时在此视图内连接，连接完成后仍留在辅助侧边栏。
@@ -39,6 +39,7 @@
 
 - **通知打开位置**：编辑区工作区或辅助侧栏工作区，默认编辑区。点击 Windows 通知后，在指定位置打开通知所属的原会话。
 - **项目会话打开位置**：辅助侧栏工作区、编辑区工作区或独立编辑区标签，默认独立标签。此设置作用于插件项目列表中的聊天条目；重复打开同一独立会话会复用已有标签。
+- **自动将第二个独立会话标签页放到右侧**（`orca.autoSplitSecondSessionEditor`）：默认关闭。开启后，当前只有一个独立会话标签时，新打开的第二个会话会放到它右边，形成双栏；第三个及以后沿用当前编辑组。只统计独立会话，不计入工作区、项目列表或其他文件标签；重复打开保留原栏位，重启恢复不重新分栏。可通过 **Orca: 插件设置**或 VS Code 设置中的 Orca Workbench 区域修改，修改后对下一次打开立即生效。
 
 如果原会话已在独立编辑器中，选择在工作区打开时会沿用原有的草稿交接机制移回工作区。打开请求绑定目标视图，等待界面与运行时就绪后处理。
 
@@ -110,7 +111,7 @@ node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-
 然后在扩展目录使用 `@vscode/vsce` 打包：
 
 ```powershell
-vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.8.2.vsix
+vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.8.3.vsix
 ```
 
 Windows 构建使用系统 .NET Framework C# 编译器生成资源管理器启动器和剪贴板/通知辅助服务；通知构建还需要 Windows 10/11 SDK 和 .NET Framework 4.7.2 或更新版本的引用程序集。宿主 PDF/Git 服务通过 Rolldown 打包。Windows 原生能力仅在 Windows 构建中提供，使用者无需安装 SDK。
