@@ -1,7 +1,7 @@
 {
   "name": "orca-workbench",
   "displayName": "Orca Workbench",
-  "version": "0.7.4",
+  "version": "0.8.0",
   "description": "在 Webview 中使用完整 Orca 工作区，支持本机文件、资源管理器右键打开与本机后端。",
   "categories": [
     "Other"
@@ -163,11 +163,69 @@
         "command": "orca.refreshProjects",
         "title": "Orca: 刷新项目与会话",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "orca.openProjectsEditor",
+        "title": "Orca: 在编辑区打开项目与会话",
+        "icon": "$(layout-sidebar-left)"
+      },
+      {
+        "command": "orca.configureNotificationLocation",
+        "title": "Orca: 配置通知打开位置",
+        "icon": "$(bell)"
+      },
+      {
+        "command": "orca.configureProjectSessionLocation",
+        "title": "Orca: 配置项目会话打开位置",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "orca.refreshProjectsEditor",
+        "title": "Orca: 重新加载编辑区项目列表",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "orca.connectProjectsEditor",
+        "title": "Orca: 连接编辑区项目列表后端"
+      },
+      {
+        "command": "orca.connectProjectsEditorPairing",
+        "title": "Orca: 使用配对链接连接编辑区项目列表"
       }
     ],
     "configuration": {
       "title": "Orca Workbench",
       "properties": {
+        "orca.notificationOpenLocation": {
+          "type": "string",
+          "enum": [
+            "editor",
+            "sidebar"
+          ],
+          "enumDescriptions": [
+            "在编辑区的 Orca 工作区打开通知所属会话。",
+            "在辅助侧栏的 Orca 工作区打开通知所属会话。"
+          ],
+          "default": "editor",
+          "scope": "window",
+          "description": "点击系统通知时的打开位置。"
+        },
+        "orca.projectSessionOpenLocation": {
+          "type": "string",
+          "enum": [
+            "sidebar",
+            "editor",
+            "newTab"
+          ],
+          "enumDescriptions": [
+            "在辅助侧栏的 Orca 工作区打开。",
+            "在编辑区的 Orca 工作区打开。",
+            "使用独立的 VS Code 编辑区会话标签；重复打开同一会话时复用已有标签。"
+          ],
+          "default": "newTab",
+          "scope": "window",
+          "description": "点击项目列表中的聊天会话时的打开位置。"
+        },
         "orca.cliPath": {
           "type": "string",
           "default": "",
@@ -184,6 +242,11 @@
     },
     "menus": {
       "editor/title": [
+        {
+          "command": "orca.refreshProjectsEditor",
+          "when": "activeWebviewPanelId == 'orca.projectNavigatorEditor'",
+          "group": "navigation@1"
+        },
         {
           "command": "orca.openProjects",
           "group": "navigation"
@@ -301,6 +364,14 @@
         {
           "command": "orca.refreshProjects",
           "when": "false"
+        },
+        {
+          "command": "orca.connectProjectsEditor",
+          "when": "false"
+        },
+        {
+          "command": "orca.connectProjectsEditorPairing",
+          "when": "false"
         }
       ],
       "explorer/context": [
@@ -326,6 +397,7 @@
     "onView:orca.launcher",
     "onView:orca.projectNavigator",
     "onWebviewPanel:orca.chat",
+    "onWebviewPanel:orca.projectNavigatorEditor",
     "onWebviewPanel:orca.sessionEditor"
   ],
   "extensionKind": [

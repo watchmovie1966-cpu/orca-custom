@@ -18,6 +18,7 @@ import {
   subscribeWebRuntimeStatus
 } from '../runtime/client/web-runtime-session'
 import type { VSCodeWorkspaceNavigation } from './workspace-navigation-state'
+import { VSCODE_NAVIGATION_REQUESTED } from './workspace-navigation-state'
 
 export function installVSCodeWorkspaceNavigation(
   environmentId: string,
@@ -29,7 +30,9 @@ export function installVSCodeWorkspaceNavigation(
   let working = false
   let disposed = false
   let selectionAtHydration: string | undefined
+  let interacted = false
   let lastWritten = JSON.stringify(saved)
+  let savedAt = saved?.savedAt ?? 0
   const ready = (): boolean => {
     const state = useAppStore.getState()
     return state.persistedUIReady && state.workspaceSessionReady && state.hydrationSucceeded
@@ -66,7 +69,8 @@ export function installVSCodeWorkspaceNavigation(
     }
     const serialized = JSON.stringify(navigation)
     if (serialized !== lastWritten) {
-      persist(navigation)
+      savedAt = Math.max(Date.now(), savedAt + 1)
+      persist({ ...navigation, savedAt })
       lastWritten = serialized
     }
   }
@@ -82,7 +86,7 @@ export function installVSCodeWorkspaceNavigation(
       current.activeView
     ])
     selectionAtHydration ??= selection
-    if (selection !== selectionAtHydration) {
+    if (interacted && selection !== selectionAtHydration) {
       pending = false
       capture()
       return
@@ -96,9 +100,11 @@ export function installVSCodeWorkspaceNavigation(
       const state = useAppStore.getState()
       return (
         sameClient() &&
-        state.activeWorktreeId === before.activeWorktreeId &&
-        state.activeTabId === before.activeTabId &&
-        state.activeView === before.activeView
+        pending &&
+        (!interacted ||
+          (state.activeWorktreeId === before.activeWorktreeId &&
+            state.activeTabId === before.activeTabId &&
+            state.activeView === before.activeView))
       )
     }
     try {
@@ -144,7 +150,7 @@ export function installVSCodeWorkspaceNavigation(
               environmentId,
               worktreeId: saved.worktreeId,
               tabId: saved.hostTabId,
-              expectedCurrentLocalTabId: useAppStore.getState().activeTabId
+              expectedCurrentLocalTabId: interacted ? useAppStore.getState().activeTabId : undefined
             })
           }
         }
@@ -153,8 +159,9 @@ export function installVSCodeWorkspaceNavigation(
       }
       if (
         sameClient() &&
+        pending &&
         useAppStore.getState().activeWorktreeId === saved.worktreeId &&
-        (useAppStore.getState().activeView === 'terminal' || unchanged())
+        (!interacted || unchanged())
       ) {
         appStoreActions.setActiveView(saved.activeView)
       }
@@ -188,11 +195,25 @@ export function installVSCodeWorkspaceNavigation(
     }
   )
   const unsubscribeRuntime = subscribeWebRuntimeStatus(() => void restore())
+  const onInput = (event: Event): void => {
+    if (event.isTrusted) {
+      interacted = true
+    }
+  }
+  const onNavigation = (): void => {
+    pending = false
+  }
+  window.addEventListener('pointerdown', onInput, true)
+  window.addEventListener('keydown', onInput, true)
+  window.addEventListener(VSCODE_NAVIGATION_REQUESTED, onNavigation)
   const stop = (): void => {
     capture()
     disposed = true
     unsubscribeStore()
     unsubscribeRuntime()
+    window.removeEventListener('pointerdown', onInput, true)
+    window.removeEventListener('keydown', onInput, true)
+    window.removeEventListener(VSCODE_NAVIGATION_REQUESTED, onNavigation)
   }
   window.addEventListener('pagehide', stop, { once: true })
   void restore()

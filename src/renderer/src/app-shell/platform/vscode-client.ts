@@ -3,7 +3,10 @@ export function isVSCodeClient(): boolean {
 }
 
 export function isVSCodeProjectNavigator(): boolean {
-  return isVSCodeClient() && window.__ORCA_VSCODE_VIEW__ === 'projects'
+  return (
+    isVSCodeClient() &&
+    (window.__ORCA_VSCODE_VIEW__ === 'projects' || window.__ORCA_VSCODE_VIEW__ === 'projectsEditor')
+  )
 }
 
 export function isVSCodeLocalHost(ownerHostId: string): boolean {
@@ -22,6 +25,6 @@ declare global {
   interface Window {
     __ORCA_VSCODE__?: boolean
     __ORCA_VSCODE_ENVIRONMENT_ID__?: string
-    __ORCA_VSCODE_VIEW__?: 'projects'
+    __ORCA_VSCODE_VIEW__?: 'editor' | 'sidebar' | 'projects' | 'projectsEditor'
   }
 }

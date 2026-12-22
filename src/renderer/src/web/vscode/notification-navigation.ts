@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store'
-import { activateAndRevealWorktreeWithOutcome } from '@/lib/workspace/activation/worktree-activation'
+import { activateAndRevealWorkspaceWithOutcome } from '@/lib/workspace/activation/worktree-activation'
+import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
+import { VSCODE_NAVIGATION_REQUESTED } from './workspace-navigation-state'
 import { activateWebRuntimeSessionTab } from '@/runtime/web-session-tabs-sync/actions/web-runtime-session-tab-lifecycle'
 import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { listAllRuntimeDetectedWorktrees } from '../preload-api/workspaces/web-runtime-worktree-catalog'
@@ -23,14 +25,18 @@ export function installVSCodeNotificationNavigation(
   channel: string,
   environmentId: string
 ): void {
-  let pending: z.infer<typeof targetSchema> | undefined
+  let pending: { target: z.infer<typeof targetSchema>; id?: number } | undefined
   let working = false
   let ready = readWebRuntimeStatusSnapshots().some((snapshot) => snapshot.transport === 'ready')
   const drain = async () => {
     if (!ready || !pending || working) {
       return
     }
-    const target = pending
+    const state = useAppStore.getState()
+    if (!state.workspaceSessionReady || !state.hydrationSucceeded) {
+      return
+    }
+    const { target, id } = pending
     working = true
     pending = undefined
     try {
@@ -47,12 +53,12 @@ export function installVSCodeNotificationNavigation(
           await appStoreActions.fetchWorktrees(worktree.repoId, { executionHostId })
         }
       }
-      const outcome = activateAndRevealWorktreeWithOutcome(target.worktreeId, {
+      const outcome = activateAndRevealWorkspaceWithOutcome(target.worktreeId, {
         executionHostId,
-        runtimeEnvironmentId: environmentId
+        providesInitialSurface: true
       })
       if ('refused' in outcome) {
-        throw new Error('通知所属工作区暂时无法打开，请从 Orca 会话列表中打开。')
+        throw new Error('会话所属工作区暂时无法打开，请从项目列表中重试。')
       }
       const activated = await activateWebRuntimeSessionTab({
         worktreeId: target.worktreeId,
@@ -61,14 +67,15 @@ export function installVSCodeNotificationNavigation(
         environmentId
       })
       if (!activated) {
-        throw new Error('通知所属会话暂时无法打开，请检查连接或会话是否已关闭。')
+        throw new Error('会话暂时无法打开，请检查连接或会话是否已关闭。')
       }
-      api.postMessage({ type: 'orca.notificationResult', channel })
+      api.postMessage({ type: 'orca.notificationResult', channel, id })
     } catch (error) {
       api.postMessage({
         type: 'orca.notificationResult',
         channel,
-        error: error instanceof Error ? error.message : '无法打开通知会话。'
+        id,
+        error: error instanceof Error ? error.message : '无法打开会话。'
       })
     } finally {
       working = false
@@ -79,7 +86,18 @@ export function installVSCodeNotificationNavigation(
     ready = snapshot.transport === 'ready'
     void drain()
   })
-  window.addEventListener('pagehide', dispose, { once: true })
+  const unsubscribeStore = subscribeAppStoreKeys(
+    ['workspaceSessionReady', 'hydrationSucceeded'],
+    () => void drain()
+  )
+  window.addEventListener(
+    'pagehide',
+    () => {
+      dispose()
+      unsubscribeStore()
+    },
+    { once: true }
+  )
   window.addEventListener('message', (event: MessageEvent<unknown>) => {
     const message = event.data
     if (
@@ -95,7 +113,11 @@ export function installVSCodeNotificationNavigation(
     }
     const parsed = targetSchema.safeParse(message.target)
     if (parsed.success) {
-      pending = parsed.data
+      window.dispatchEvent(new Event(VSCODE_NAVIGATION_REQUESTED))
+      pending = {
+        target: parsed.data,
+        id: 'id' in message && typeof message.id === 'number' ? message.id : undefined
+      }
       void drain()
     }
   })

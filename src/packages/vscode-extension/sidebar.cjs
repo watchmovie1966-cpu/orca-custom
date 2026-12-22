@@ -1,5 +1,8 @@
+const { navigationSetting } = require('./navigation-settings.cjs')
+
 const ENTRIES = [
   ['打开 Orca 工作区', 'orca.openWorkbench', 'layout'],
+  ['项目与会话（编辑区）', 'orca.openProjectsEditor', 'layout-sidebar-left'],
   ['打开本机文件夹', 'orca.openLocalFolder', 'folder-opened'],
   ['打开本机文件', 'orca.openLocalFile', 'go-to-file'],
   ['连接本机后端', 'orca.connectLocal', 'plug'],
@@ -8,9 +11,35 @@ const ENTRIES = [
 ]
 
 function registerSidebar(vscode, context, resolveWebviewView, resolveProjectsView) {
+  const changed = new vscode.EventEmitter()
   context.subscriptions.push(
+    changed,
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (
+        event.affectsConfiguration('orca.notificationOpenLocation') ||
+        event.affectsConfiguration('orca.projectSessionOpenLocation')
+      ) {
+        changed.fire()
+      }
+    }),
     vscode.window.registerTreeDataProvider('orca.launcher', {
-      getChildren: (entry) => (entry ? [] : ENTRIES),
+      onDidChangeTreeData: changed.event,
+      getChildren: (entry) =>
+        entry
+          ? []
+          : [
+              ...ENTRIES,
+              [
+                `通知打开位置：${navigationSetting(vscode, 'notificationOpenLocation').label}`,
+                'orca.configureNotificationLocation',
+                'bell'
+              ],
+              [
+                `项目会话打开位置：${navigationSetting(vscode, 'projectSessionOpenLocation').label}`,
+                'orca.configureProjectSessionLocation',
+                'go-to-file'
+              ]
+            ],
       getTreeItem: ([label, command, icon]) => {
         const item = new vscode.TreeItem(label, vscode.TreeItemCollapsibleState.None)
         item.id = command
@@ -34,9 +63,19 @@ function registerSidebar(vscode, context, resolveWebviewView, resolveProjectsVie
 }
 
 function sidebarWelcomeHtml(location = 'sidebar') {
-  const projects = location === 'projects'
-  const connect = projects ? 'orca.connectProjects' : 'orca.connectAuxiliary'
-  const pair = projects ? 'orca.connectProjectsPairing' : 'orca.connectAuxiliaryPairing'
+  const projects = location === 'projects' || location === 'projectsEditor'
+  const connect =
+    location === 'projectsEditor'
+      ? 'orca.connectProjectsEditor'
+      : projects
+        ? 'orca.connectProjects'
+        : 'orca.connectAuxiliary'
+  const pair =
+    location === 'projectsEditor'
+      ? 'orca.connectProjectsEditorPairing'
+      : projects
+        ? 'orca.connectProjectsPairing'
+        : 'orca.connectAuxiliaryPairing'
   const description = projects
     ? '连接本机后端，查看项目、工作区和聊天会话列表。'
     : '连接本机后端，在辅助侧边栏中使用工作区。'

@@ -52,7 +52,10 @@ export function resolveWebStorageKey(key: string): string {
   if (editor && uiState) {
     return `orca.vscode.editor.${editor.id}.${key}`
   }
-  return isVSCodeProjectNavigator() && uiState ? `orca.vscode.projects.${key}` : key
+  if (isVSCodeProjectNavigator() && uiState) {
+    return `orca.vscode.${window.__ORCA_VSCODE_VIEW__}.${key}`
+  }
+  return key
 }
 
 export function cloneJson<T>(value: T): T {

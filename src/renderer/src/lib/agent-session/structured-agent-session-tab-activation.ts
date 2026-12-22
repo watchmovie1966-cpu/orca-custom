@@ -10,7 +10,7 @@ import {
   structuredAgentSessionOwnerForTab
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
-import { isVSCodeProjectNavigator } from '@/app-shell/platform/vscode-client'
+import { isVSCodeClient, isVSCodeProjectNavigator } from '@/app-shell/platform/vscode-client'
 import { requestVSCodeHost } from '@/web/vscode/host-bridge'
 import { toast } from 'sonner'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
@@ -42,6 +42,7 @@ export function activateStructuredAgentSessionTab(args: {
   target?: RuntimeClientTarget
   /** Rim-flash the chat's pane, as locating a terminal pane flashes it. */
   flashPane?: boolean
+  fromProjectList?: boolean
 }): boolean {
   const state = useAppStore.getState()
   const tab = (state.unifiedTabsByWorktree[args.worktreeId] ?? []).find(
@@ -55,7 +56,7 @@ export function activateStructuredAgentSessionTab(args: {
   if (!tab) {
     return false
   }
-  if (isVSCodeProjectNavigator()) {
+  if (isVSCodeClient() && (isVSCodeProjectNavigator() || args.fromProjectList)) {
     const environmentId = window.__ORCA_VSCODE_ENVIRONMENT_ID__
     if (
       !environmentId ||
@@ -65,7 +66,7 @@ export function activateStructuredAgentSessionTab(args: {
     ) {
       return false
     }
-    void requestVSCodeHost('openSessionEditor', {
+    void requestVSCodeHost('openProjectSession', {
       environmentId,
       worktreeId: args.worktreeId,
       tabId: tab.id,

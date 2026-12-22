@@ -10,6 +10,8 @@ const { createDesktopServices } = require('./desktop-services.cjs')
 const { createNotifications } = require('./notifications.cjs')
 const { createWorkbenchViews } = require('./workbench-views.cjs')
 const { createSessionEditors } = require('./session-editors.cjs')
+const { createNavigationRouter } = require('./navigation-router.cjs')
+const { configureNavigation } = require('./navigation-settings.cjs')
 
 const SECRET_KEY = 'orca.runtimePairing.v1'
 
@@ -17,21 +19,13 @@ async function activate(context) {
   let pairing = null
   let nextResourceId = 0
   const resourceJobs = new Map()
-  let pendingNotification
   const companion = createNativeCompanion(context.extensionUri.fsPath)
   const notifications = createNotifications(
     vscode,
     context,
     () => pairing,
     companion,
-    async (target) => {
-      if (target && sessionEditors.revealNotification(target)) {
-        return
-      }
-      pendingNotification = target
-      await openWorkbench()
-      await sendNotification()
-    }
+    (target) => navigation.openNotification(target)
   )
   const services = createDesktopServices(vscode, () => pairing, notifications)
   const sessionEditors = createSessionEditors(
@@ -59,11 +53,12 @@ async function activate(context) {
     },
     onReady: async (surface) => {
       await sendResources(surface)
-      if (workbench.active === surface) {
-        await sendNotification()
-      }
+      await navigation.flush(surface)
     },
     onResult: (surface, message) => {
+      if (message.type === 'orca.notificationResult' && !navigation.result(surface, message)) {
+        return
+      }
       if (message.type === 'orca.resourceResult') {
         const job = resourceJobs.get(message.id)
         if (!job || job.location !== surface.location) {
@@ -76,6 +71,7 @@ async function activate(context) {
       }
     },
     onDispose: (surface) => {
+      navigation.disposeSurface(surface)
       for (const [id, job] of resourceJobs) {
         if (job.location === surface.location) {
           resourceJobs.delete(id)
@@ -83,6 +79,13 @@ async function activate(context) {
       }
     }
   })
+  const navigation = createNavigationRouter(
+    vscode,
+    () => pairing,
+    workbench,
+    sessionEditors,
+    openWorkbench
+  )
 
   const diagnostics = () => ({
     paired: Boolean(pairing),
@@ -90,8 +93,9 @@ async function activate(context) {
     editorOpen: Boolean(workbench.get('editor')),
     sidebarOpen: Boolean(workbench.get('sidebar')?.view.visible),
     projectsOpen: Boolean(workbench.get('projects')?.view.visible),
+    projectsEditorOpen: Boolean(workbench.get('projectsEditor')),
     location: workbench.location,
-    surfaces: ['editor', 'sidebar', 'projects'].flatMap((location) => {
+    surfaces: ['editor', 'sidebar', 'projects', 'projectsEditor'].flatMap((location) => {
       const surface = workbench.get(location)
       return surface
         ? [{ location, visible: surface.view.visible, ready: surface.ready, phase: surface.phase }]
@@ -107,7 +111,7 @@ async function activate(context) {
     await query(['repo', 'list'], next.input)
     await context.secrets.store(SECRET_KEY, next.input)
     sessionEditors.closeAll()
-    pendingNotification = undefined
+    navigation.clear()
     resourceJobs.clear()
     pairing = next
     await vscode.commands.executeCommand('setContext', 'orca.connected', true)
@@ -121,6 +125,9 @@ async function activate(context) {
     let value
     try {
       switch (message.method) {
+        case 'openProjectSession':
+          value = await navigation.openProjectSession(message.value, webview)
+          break
         case 'openSessionEditor':
         case 'sessionEditors':
         case 'sessionEditorBootstrap':
@@ -203,11 +210,11 @@ async function activate(context) {
     }
   }
 
-  async function openWorkbench(restoredPanel, location = 'editor') {
+  async function openWorkbench(restoredPanel, location = 'editor', restoredState) {
     if (!pairing) {
       return connectLocal(location)
     }
-    await workbench.open(restoredPanel ? 'editor' : location, restoredPanel)
+    await workbench.open(location, restoredPanel, restoredState)
   }
 
   async function connectLocal(location = 'editor') {
@@ -264,18 +271,6 @@ async function activate(context) {
     }
   }
 
-  async function sendNotification() {
-    if (!pendingNotification) {
-      return
-    }
-    const target = pendingNotification
-    if (await workbench.post(workbench.active, 'orca.openNotification', { target })) {
-      if (pendingNotification === target) {
-        pendingNotification = undefined
-      }
-    }
-  }
-
   async function openResources(uri, selected) {
     if (!vscode.workspace.isTrusted) {
       throw new Error('请先信任此 VS Code 工作区，再使用 Orca。')
@@ -326,6 +321,11 @@ async function activate(context) {
     'orca.openWorkbench': () => openWorkbench(),
     'orca.openSidebar': () => openWorkbench(undefined, 'sidebar'),
     'orca.openProjects': () => openWorkbench(undefined, 'projects'),
+    'orca.openProjectsEditor': () => openWorkbench(undefined, 'projectsEditor'),
+    'orca.configureNotificationLocation': () =>
+      configureNavigation(vscode, 'notificationOpenLocation'),
+    'orca.configureProjectSessionLocation': () =>
+      configureNavigation(vscode, 'projectSessionOpenLocation'),
     'orca.openEditor': () => openWorkbench(undefined, 'editor'),
     'orca.openWorkspace': () => openWorkbench(),
     'orca.openResource': (uri, selected) => openResources(uri, selected),
@@ -344,13 +344,15 @@ async function activate(context) {
     'orca.connectLocal': () => connectLocal(),
     'orca.connectAuxiliary': () => connectLocal('sidebar'),
     'orca.connectProjects': () => connectLocal('projects'),
+    'orca.connectProjectsEditor': () => connectLocal('projectsEditor'),
     'orca.connectPairing': () => connectPairing(),
     'orca.connectAuxiliaryPairing': () => connectPairing('sidebar'),
     'orca.connectProjectsPairing': () => connectPairing('projects'),
+    'orca.connectProjectsEditorPairing': () => connectPairing('projectsEditor'),
     'orca.disconnect': async () => {
       sessionEditors.closeAll()
       workbench.get('editor')?.view.dispose()
-      pendingNotification = undefined
+      navigation.clear()
       resourceJobs.clear()
       await context.secrets.delete(SECRET_KEY)
       pairing = null
@@ -360,6 +362,7 @@ async function activate(context) {
     'orca.refresh': () => refreshWorkbench(),
     'orca.refreshSidebar': () => refreshWorkbench('sidebar'),
     'orca.refreshProjects': () => refreshWorkbench('projects'),
+    'orca.refreshProjectsEditor': () => refreshWorkbench('projectsEditor'),
     'orca.settings': () =>
       vscode.commands.executeCommand(
         'workbench.action.openSettings',
@@ -402,12 +405,21 @@ async function activate(context) {
         sessionEditors.restore(restoredPanel, state)
     }),
     vscode.window.registerWebviewPanelSerializer('orca.chat', {
-      deserializeWebviewPanel: async (restoredPanel) => {
+      deserializeWebviewPanel: async (restoredPanel, state) => {
         if (!pairing) {
           restoredPanel.dispose()
           return
         }
-        await openWorkbench(restoredPanel)
+        await openWorkbench(restoredPanel, 'editor', state)
+      }
+    }),
+    vscode.window.registerWebviewPanelSerializer('orca.projectNavigatorEditor', {
+      deserializeWebviewPanel: async (panel, state) => {
+        if (!pairing) {
+          panel.dispose()
+          return
+        }
+        await openWorkbench(panel, 'projectsEditor', state)
       }
     })
   )

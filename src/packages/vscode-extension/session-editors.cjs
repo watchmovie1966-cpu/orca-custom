@@ -148,6 +148,20 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
     return ready
   }
   return {
+    returnToWorkbench(target) {
+      for (const record of panels.values()) {
+        const session = record.entry.session
+        if (
+          session.environmentId === getPairing()?.environmentId &&
+          session.worktreeId === target.worktreeId &&
+          (target.sessionId
+            ? session.sessionId === target.sessionId
+            : session.tabId === target.tabId)
+        ) {
+          record.panel.dispose()
+        }
+      }
+    },
     revealNotification(target) {
       const record = [...panels.values()].find(
         ({ entry }) =>

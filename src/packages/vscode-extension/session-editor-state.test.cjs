@@ -1,6 +1,11 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { parseSessionEditor, createSessionEditorState } = require('./session-editor-state.cjs')
+const { createNavigationStore } = require('./navigation-store.cjs')
+const {
+  parseWorkspaceNavigationState,
+  newestWorkspaceNavigation
+} = require('./navigation-state.cjs')
 
 const session = {
   tabId: 'tab-1',
@@ -43,4 +48,62 @@ test('editor state accepts only the current backend and strips credentials and d
   assert.deepEqual(parsed, session)
   assert.throws(() => parseSessionEditor(session, 'other-backend'))
   assert.throws(() => parseSessionEditor({ ...session, sessionId: '' }, 'paired-one'))
+})
+
+test('durable navigation restores only the newest route for its backend and excludes credentials', () => {
+  const route = {
+    environmentId: 'paired-one',
+    worktreeId: 'worktree-1',
+    repoId: 'repo-1',
+    hostTabId: 'agent-session:session-1',
+    activeView: 'terminal',
+    savedAt: 200
+  }
+  const saved = {
+    workspaceNavigation: { ...route, pairingInput: 'secret', draft: { text: 'private' } }
+  }
+  assert.deepEqual(parseWorkspaceNavigationState(saved, 'paired-one'), route)
+  assert.equal(parseWorkspaceNavigationState(saved, 'paired-two'), null)
+  assert.equal(parseWorkspaceNavigationState(saved, undefined), null)
+  assert.equal(
+    parseWorkspaceNavigationState(
+      { workspaceNavigation: { ...route, savedAt: Infinity } },
+      'paired-one'
+    ),
+    null
+  )
+  const older = { workspaceNavigation: { ...route, worktreeId: null, savedAt: 100 } }
+  assert.deepEqual(
+    newestWorkspaceNavigation('paired-one', older, JSON.parse(JSON.stringify(saved))),
+    route
+  )
+})
+
+test('workspace navigation survives a lost Webview state and remains isolated by view and backend', async () => {
+  const records = new Map()
+  const context = {
+    workspaceState: {
+      get: (key) => records.get(key),
+      update: async (key, value) => {
+        records.set(key, JSON.parse(JSON.stringify(value)))
+      }
+    }
+  }
+  const route = {
+    environmentId: 'paired-one',
+    worktreeId: 'worktree-1',
+    repoId: 'repo-1',
+    hostTabId: null,
+    activeView: 'terminal',
+    savedAt: 200
+  }
+  let pairing = { environmentId: 'paired-one' }
+  await createNavigationStore(context, () => pairing).save('sidebar', {
+    workspaceNavigation: route
+  })
+  const restarted = createNavigationStore(context, () => pairing)
+  assert.deepEqual(restarted.read('sidebar', undefined), route)
+  assert.equal(restarted.read('editor', undefined), null)
+  pairing = { environmentId: 'paired-two' }
+  assert.equal(restarted.read('sidebar', undefined), null)
 })

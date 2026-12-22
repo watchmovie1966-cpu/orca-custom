@@ -1,0 +1,90 @@
+const { parseSessionEditor } = require('./session-editor-state.cjs')
+const { parseNotificationTarget } = require('./notification-targets.cjs')
+const { navigationSetting } = require('./navigation-settings.cjs')
+
+function createNavigationRouter(vscode, getPairing, workbench, sessionEditors, openWorkbench) {
+  const pending = new Map()
+  let sequence = 0
+  const router = {
+    async flush(surface) {
+      const job = pending.get(surface?.location)
+      if (
+        !job ||
+        !surface.ready ||
+        job.sentTo === surface.channel ||
+        job.environmentId !== getPairing()?.environmentId
+      ) {
+        return
+      }
+      job.sentTo = surface.channel
+      sessionEditors.returnToWorkbench(job.target)
+      if (
+        !(await workbench.post(surface, 'orca.openNotification', {
+          id: job.id,
+          target: job.target
+        }))
+      ) {
+        job.sentTo = undefined
+      }
+    },
+    result(surface, message) {
+      const job = pending.get(surface.location)
+      if (!job || message.id !== job.id) {
+        return false
+      }
+      pending.delete(surface.location)
+      return true
+    },
+    disposeSurface(surface) {
+      pending.delete(surface.location)
+    },
+    clear() {
+      pending.clear()
+    },
+    async openTarget(target, location) {
+      const pairing = getPairing()
+      if (!pairing) {
+        throw new Error('请先连接 Orca。')
+      }
+      pending.clear()
+      const parsed = parseNotificationTarget(target)
+      const job = parsed
+        ? { id: ++sequence, target: parsed, environmentId: pairing.environmentId }
+        : null
+      if (job) {
+        pending.set(location, job)
+      }
+      await openWorkbench(undefined, location)
+      if (getPairing() !== pairing) {
+        return
+      }
+      await router.flush(workbench.get(location))
+    },
+    openNotification(target) {
+      return router.openTarget(target, navigationSetting(vscode, 'notificationOpenLocation').value)
+    },
+    async openProjectSession(value, webview) {
+      if (!getPairing()) {
+        throw new Error('请先连接 Orca。')
+      }
+      const session = parseSessionEditor(value, getPairing()?.environmentId)
+      const location = navigationSetting(vscode, 'projectSessionOpenLocation').value
+      if (location === 'newTab') {
+        return sessionEditors.request('openSessionEditor', session, webview)
+      }
+      await router.openTarget(
+        {
+          surface: 'agent-session',
+          worktreeId: session.worktreeId,
+          tabId: `agent-session:${session.sessionId}`,
+          sessionId: session.sessionId
+        },
+        location
+      )
+      return { ok: true, location }
+    }
+  }
+  return router
+}
+
+module.exports = { createNavigationRouter }

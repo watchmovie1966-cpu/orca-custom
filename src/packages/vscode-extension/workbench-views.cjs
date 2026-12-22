@@ -1,8 +1,13 @@
 const { webviewHtml } = require('./webview.cjs')
 const { registerSidebar, sidebarWelcomeHtml } = require('./sidebar.cjs')
+const { createNavigationStore } = require('./navigation-store.cjs')
+
+const panelLocation = (location) => location === 'editor' || location === 'projectsEditor'
+const projectLocation = (location) => location === 'projects' || location === 'projectsEditor'
 
 function createWorkbenchViews(vscode, context, callbacks) {
   const surfaces = new Map()
+  const navigation = createNavigationStore(context, callbacks.getPairing)
   let location = 'editor'
 
   function select(nextLocation) {
@@ -27,9 +32,11 @@ function createWorkbenchViews(vscode, context, callbacks) {
       enableScripts: Boolean(record.pairing),
       enableCommandUris: record.pairing
         ? false
-        : record.location === 'projects'
-          ? ['orca.connectProjects', 'orca.connectProjectsPairing']
-          : ['orca.connectAuxiliary', 'orca.connectAuxiliaryPairing'],
+        : record.location === 'projectsEditor'
+          ? ['orca.connectProjectsEditor', 'orca.connectProjectsEditorPairing']
+          : record.location === 'projects'
+            ? ['orca.connectProjects', 'orca.connectProjectsPairing']
+            : ['orca.connectAuxiliary', 'orca.connectAuxiliaryPairing'],
       localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist', 'web')]
     }
     const html = record.pairing
@@ -44,7 +51,7 @@ function createWorkbenchViews(vscode, context, callbacks) {
     }
   }
 
-  async function bind(view, nextLocation) {
+  async function bind(view, nextLocation, restoredState) {
     const record = {
       view,
       location: nextLocation,
@@ -52,7 +59,8 @@ function createWorkbenchViews(vscode, context, callbacks) {
       channel: undefined,
       ready: false,
       phase: 'disconnected',
-      pairing: null
+      pairing: null,
+      restoredState
     }
     surfaces.set(nextLocation, record)
     view.onDidDispose(
@@ -98,12 +106,16 @@ function createWorkbenchViews(vscode, context, callbacks) {
               type: 'orca.initialize',
               channel: record.channel,
               location: nextLocation,
+              workspaceNavigation: navigation.read(nextLocation, record.restoredState),
               pairingInput: record.pairing.input,
               environmentId: record.pairing.environmentId
             })
-            if (nextLocation !== 'projects') {
+            if (!projectLocation(nextLocation)) {
               callbacks.sessionEditors.attachMain(view, record.channel)
             }
+            break
+          case 'orca.saveNavigation':
+            await navigation.save(nextLocation, message.value)
             break
           case 'orca.hostRequest':
             await callbacks.handleHostRequest(view.webview, message)
@@ -146,16 +158,16 @@ function createWorkbenchViews(vscode, context, callbacks) {
     get(location) {
       return surfaces.get(location)
     },
-    async open(nextLocation = 'editor', restoredPanel) {
+    async open(nextLocation = 'editor', restoredPanel, restoredState) {
       select(nextLocation)
-      if (nextLocation !== 'editor') {
+      if (!panelLocation(nextLocation)) {
         const viewId =
           nextLocation === 'projects' ? 'orca.projectNavigator' : 'orca.auxiliaryWorkbench'
         await vscode.commands.executeCommand(`${viewId}.focus`)
         surfaces.get(nextLocation)?.view.show(false)
         return
       }
-      const existing = surfaces.get('editor')
+      const existing = surfaces.get(nextLocation)
       if (existing) {
         if (restoredPanel && restoredPanel !== existing.view) {
           restoredPanel.dispose()
@@ -165,30 +177,39 @@ function createWorkbenchViews(vscode, context, callbacks) {
       }
       const panel =
         restoredPanel ||
-        vscode.window.createWebviewPanel('orca.chat', '', vscode.ViewColumn.Active, {
-          enableScripts: true,
-          retainContextWhenHidden: true
-        })
-      panel.title = ''
-      panel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'orca.svg')
+        vscode.window.createWebviewPanel(
+          nextLocation === 'projectsEditor' ? 'orca.projectNavigatorEditor' : 'orca.chat',
+          nextLocation === 'projectsEditor' ? '项目与会话' : '',
+          vscode.ViewColumn.Active,
+          {
+            enableScripts: true,
+            retainContextWhenHidden: true
+          }
+        )
+      panel.title = nextLocation === 'projectsEditor' ? '项目与会话' : ''
+      panel.iconPath = vscode.Uri.joinPath(
+        context.extensionUri,
+        'media',
+        projectLocation(nextLocation) ? 'projects.svg' : 'orca.svg'
+      )
       panel.onDidChangeViewState(
         () => {
           if (panel.active) {
-            select('editor')
+            select(nextLocation)
           }
         },
         null,
         context.subscriptions
       )
       try {
-        await bind(panel, 'editor')
+        await bind(panel, nextLocation, restoredState)
       } catch (error) {
         panel.dispose()
         throw error
       }
     },
     register() {
-      const resolve = (location) => async (view) => {
+      const resolve = (location) => async (view, context) => {
         if (view.visible) {
           select(location)
         }
@@ -201,7 +222,7 @@ function createWorkbenchViews(vscode, context, callbacks) {
           null,
           context.subscriptions
         )
-        await bind(view, location)
+        await bind(view, location, context?.state)
       }
       registerSidebar(vscode, context, resolve('sidebar'), resolve('projects'))
     },
@@ -219,7 +240,11 @@ function createWorkbenchViews(vscode, context, callbacks) {
       return record.view.webview.postMessage({ type, channel: record.channel, ...value })
     },
     dispose() {
-      surfaces.get('editor')?.view.dispose()
+      for (const [location, record] of surfaces) {
+        if (panelLocation(location)) {
+          record.view.dispose()
+        }
+      }
     }
   }
   return controller
