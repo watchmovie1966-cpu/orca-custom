@@ -27,7 +27,9 @@ export function AppRailCustomizeRows({
             role="menuitemcheckbox"
             aria-checked={row.shown}
             onSelect={(event) => {
-              event.preventDefault()
+              if (!row.closeOnToggle) {
+                event.preventDefault()
+              }
               row.onToggle()
             }}
           >

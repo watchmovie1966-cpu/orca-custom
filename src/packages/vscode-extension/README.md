@@ -1,4 +1,4 @@
-# Orca Workbench 0.8.1
+# Orca Workbench 0.8.2
 
 在 VS Code 侧边栏或编辑区的 Webview 中运行完整 Orca 工作区，连接现有的本机 Orca 1.4.312 后端。
 
@@ -7,7 +7,7 @@
 ## 安装与使用
 
 1. 使用 VS Code **1.151.0 或更新版本**，先启动本机 Orca。
-2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.8.1.vsix`。
+2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.8.2.vsix`。
 3. 打开一个可信的本地目录，运行命令 **Orca: 连接本机后端**。
 4. 左侧活动栏的 **Orca** 图标保留原有快捷入口；点击 **打开 Orca 工作区**，仍在中间编辑区打开完整工作区。底部聊天图标及 **Orca: 打开工作区** 也保持此行为。
 5. 辅助侧边栏新增独立的 **Orca** 图标，点击后直接在辅助侧边栏中显示界面，不替换中间编辑器。也可运行 **Orca: 在辅助侧边栏打开**。未配对时在此视图内连接，连接完成后仍留在辅助侧边栏。
@@ -60,6 +60,8 @@
 
 0.8.1 修复通过鼠标启用“自动隐藏导航栏”后，菜单恢复焦点使导航栏误认为仍在进行键盘操作、一直保持展开的问题。菜单关闭且鼠标离开后会收起，悬停左侧边缘重新显示；按 Escape 关闭鼠标打开的菜单也会正确收起。键盘导航时继续保留焦点可见性，移出 Webview 后也会重新检查隐藏状态。
 
+0.8.2 修复左右栏互换后导航栏向错误方向隐藏、触发区域落在可见边界外的问题。VS Code 中启用自动隐藏后立即收起，只有主动悬停导航栏所在一侧的 8px 边缘区域才展开，移出后收起；恢复焦点、重新加载和引导不会自动展开。隐藏的图标不再参与焦点导航，键盘用户可聚焦边缘按钮并按 Enter 或空格主动展开。
+
 默认寻找 Orca 标准安装位置。Windows 默认路径为 `%LOCALAPPDATA%/Programs/orca/resources/bin/orca.exe`。找不到时，在扩展设置中填写 `orca.cliPath`；使用独立后端数据目录时填写 `orca.backendDataPath`。更改后重新连接。
 
 也可以运行 **Orca: 使用配对链接连接**，粘贴指向 `127.0.0.1`、`localhost` 或 `::1` 的运行时配对链接。不要使用手机配对码。
@@ -108,7 +110,7 @@ node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-
 然后在扩展目录使用 `@vscode/vsce` 打包：
 
 ```powershell
-vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.8.1.vsix
+vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.8.2.vsix
 ```
 
 Windows 构建使用系统 .NET Framework C# 编译器生成资源管理器启动器和剪贴板/通知辅助服务；通知构建还需要 Windows 10/11 SDK 和 .NET Framework 4.7.2 或更新版本的引用程序集。宿主 PDF/Git 服务通过 Rolldown 打包。Windows 原生能力仅在 Windows 构建中提供，使用者无需安装 SDK。

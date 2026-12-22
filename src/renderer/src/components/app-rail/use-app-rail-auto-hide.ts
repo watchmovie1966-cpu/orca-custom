@@ -10,6 +10,7 @@ export type AppRailAutoHide = {
   /** The auto-hidden rail is floated back over the content. */
   peeking: boolean
   lipHandlers: Pick<React.HTMLAttributes<HTMLElement>, 'onPointerEnter' | 'onPointerLeave'>
+  reveal: (keyboard: boolean) => void
   navHandlers: Pick<React.HTMLAttributes<HTMLElement>, 'onFocusCapture' | 'onBlurCapture'>
 }
 
@@ -69,26 +70,25 @@ function scheduleHide(
 }
 
 /**
- * Dock-style auto-hide for the rail: the left-edge lip opens it after a short hover intent, keyboard focus opens it
- * at once, and it hides once the pointer has left, no menu opened from the rail is still open, and keyboard focus has
- * moved elsewhere. Off, it reports never peeking and does nothing.
+ * Edge hover reveals the rail. VS Code requires this explicit entry (or activation of the edge button); restored
+ * focus, enabling auto-hide and tours cannot reveal it. An open menu or deliberate keyboard use keeps it usable.
  */
 export function useAppRailAutoHide(
   autoHide: boolean,
-  railRef: React.RefObject<HTMLElement | null>
+  railRef: React.RefObject<HTMLElement | null>,
+  edgeOnly = false
 ): AppRailAutoHide {
   const [peeking, setPeeking] = useState(false)
   const pointerInsideRef = useRef(false)
-  const keyboardIntentRef = useRef(true)
+  const keyboardIntentRef = useRef(!edgeOnly)
   const openTimerRef = useRef<number | null>(null)
   const hideTimerRef = useRef<number | null>(null)
 
-  // Turning auto-hide on from the rail itself keeps the rail out under the pointer; it then hides like a peek once
-  // its menu closes and the pointer leaves. Turning it off docks the rail, so there is nothing to peek.
+  // VS Code starts hidden even when the preference changes through the rail's own menu.
   const [prevAutoHide, setPrevAutoHide] = useState(autoHide)
   if (prevAutoHide !== autoHide) {
     setPrevAutoHide(autoHide)
-    setPeeking(autoHide)
+    setPeeking(autoHide && !edgeOnly)
   }
 
   const pointerLeft = useCallback((): void => {
@@ -124,12 +124,15 @@ export function useAppRailAutoHide(
       }
     }
     const keyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') {
+      if (
+        event.key !== 'Escape' &&
+        (!edgeOnly || (event.target instanceof Node && railRef.current?.contains(event.target)))
+      ) {
         keyboardIntentRef.current = true
       }
     }
     const focus = (): void => {
-      keyboardIntentRef.current = true
+      keyboardIntentRef.current = !edgeOnly
     }
     const blur = (): void => {
       pointerInsideRef.current = false
@@ -148,7 +151,7 @@ export function useAppRailAutoHide(
       window.removeEventListener('focus', focus)
       window.removeEventListener('blur', blur)
     }
-  }, [autoHide, peeking, railRef])
+  }, [autoHide, peeking, railRef, edgeOnly])
 
   // Native, not React: React's enter/leave follow the fiber tree, so a portaled menu still counts as inside the rail.
   useEffect(() => {
@@ -169,16 +172,31 @@ export function useAppRailAutoHide(
   }, [autoHide, pointerLeft, railRef])
 
   if (!autoHide) {
-    return { peeking: false, lipHandlers: {}, navHandlers: {} }
+    return { peeking: false, lipHandlers: {}, navHandlers: {}, reveal: () => {} }
   }
 
   return {
     peeking,
+    reveal: (keyboard) => {
+      keyboardIntentRef.current = keyboard
+      clearTimer(hideTimerRef)
+      setPeeking(true)
+      if (keyboard) {
+        requestAnimationFrame(() => {
+          railRef.current
+            ?.querySelector<HTMLElement>('[data-app-rail-item]')
+            ?.focus({ preventScroll: true })
+        })
+      }
+    },
     lipHandlers: {
       onPointerEnter: (event) => {
         // A drag (text selection, pane or list resize) that crosses the edge is not a request for the rail.
         if (event.buttons !== 0) {
           return
+        }
+        if (edgeOnly) {
+          keyboardIntentRef.current = false
         }
         // The edge counts as the rail: the rail slides in under a resting pointer, and hover on a moving element only
         // updates on the next pointer move, so until then the lip is where the pointer is known to be.
@@ -204,6 +222,7 @@ export function useAppRailAutoHide(
         const target = event.target
         if (
           target instanceof HTMLElement &&
+          !edgeOnly &&
           keyboardIntentRef.current &&
           railRef.current?.contains(target) &&
           target.matches(':focus-visible')

@@ -55,6 +55,7 @@ import {
 } from './app-rail-destinations'
 import { getTitlebarSidebarToggle } from '@/app-shell/chrome/titlebar-sidebar-toggle-ref'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { isVSCodeClient } from '@/app-shell/platform/vscode-client'
 
 /** Icon-only app navigation below the left titlebar; one tab stop, arrow keys move within it. */
 export function AppRail({
@@ -291,6 +292,7 @@ export function AppRail({
     icon: <PanelLeftDashed className="size-3.5" aria-hidden />,
     shown: autoHide,
     separatorBefore: true,
+    closeOnToggle: isVSCodeClient(),
     onToggle: () => {
       trackAppRailAutoHideToggled(!autoHide, 'customize_menu')
       appStoreActions.updateAppRailPreferences({ appRailAutoHide: !autoHide })
