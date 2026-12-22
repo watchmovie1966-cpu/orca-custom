@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import NativeChatView from '@/components/native-chat/NativeChatView'
@@ -6,7 +6,8 @@ import { NativeChatComposerEditorOwner } from '@/components/native-chat/composer
 import { NativeChatHostOutageOwner } from '@/components/native-chat/host-access/native-chat-host-outage-owner'
 import { NativeChatPaneLifetime } from '@/components/native-chat/pane/ownership/native-chat-pane-lifetime'
 import { NativeChatViewTabContext } from '@/components/native-chat/pane/ownership/native-chat-view-memory'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
+import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { callRuntimeResult } from '../runtime/client/web-runtime-calls'
 import { appStoreActions } from '@/store/actions'
 import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
@@ -18,10 +19,31 @@ import {
 import { applySessionEditorDraft, publishSessionEditorDrafts } from './session-editor-drafts'
 import { requestVSCodeHost } from './host-bridge'
 
+const BrowserPane = lazyWithRetry(
+  () => import('@/components/browser-pane/assemble-chrome/browser-workspace-pane')
+)
+
+function activateSessionChat(session: VSCodeSessionEditor['session']): void {
+  const tab = appStoreActions.getTab(session.tabId)
+  if (tab) {
+    appStoreActions.focusGroup(session.worktreeId, tab.groupId)
+    appStoreActions.activateTab(tab.id, { worktreeId: session.worktreeId })
+    appStoreActions.setActiveTabType('agent-session', session.worktreeId)
+  }
+}
+
 export default function SessionEditor(): React.JSX.Element {
   const t = useTranslate()
   const editor = getVSCodeSessionEditor()!
   const session = editor.session
+  const activeGroupId = useAppStoreEntry('activeGroupIdByWorktree', session.worktreeId)
+  const groups = useAppStoreEntry('groupsByWorktree', session.worktreeId)
+  const tabs = useAppStoreEntry('unifiedTabsByWorktree', session.worktreeId)
+  const activeTabId = groups?.find((group) => group.id === activeGroupId)?.activeTabId
+  const activeTab = tabs?.find((tab) => tab.id === activeTabId)
+  const activeBrowserId = activeTab?.contentType === 'browser' ? activeTab.entityId : null
+  const browserTabs = useAppStoreEntry('browserTabsByWorktree', session.worktreeId)
+  const activeBrowser = browserTabs?.find((tab) => tab.id === activeBrowserId)
   const persistedUIReady = useAppStoreKey('persistedUIReady')
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
@@ -69,6 +91,7 @@ export default function SessionEditor(): React.JSX.Element {
         session.worktreeId,
         toRuntimeExecutionHostId(session.environmentId)
       )
+      activateSessionChat(session)
       const bootstrap = await requestVSCodeHost<{ draft?: unknown }>('sessionEditorBootstrap')
       if (cancelled) {
         return
@@ -106,9 +129,17 @@ export default function SessionEditor(): React.JSX.Element {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => void requestVSCodeHost('returnSessionEditor')}
+          onClick={() => {
+            if (activeBrowser) {
+              activateSessionChat(session)
+            } else {
+              void requestVSCodeHost('returnSessionEditor')
+            }
+          }}
         >
-          {t('vscode.returnToWorkbench', 'Move Back to Workbench')}
+          {activeBrowser
+            ? t('vscode.goToSession', 'Go to Session')
+            : t('vscode.returnToWorkbench', 'Move Back to Workbench')}
         </Button>
       </div>
       {!ready ? (
@@ -116,26 +147,37 @@ export default function SessionEditor(): React.JSX.Element {
           {error || t('vscode.connectingSession', 'Connecting to session…')}
         </div>
       ) : (
-        <div className="flex flex-1 min-h-0 min-w-0">
-          <NativeChatViewTabContext value={viewTab}>
-            <NativeChatPaneLifetime isVisible shown conversationKey={viewTab.conversation}>
-              <NativeChatHostOutageOwner target={target}>
-                <NativeChatComposerEditorOwner>
-                  <NativeChatView
-                    mode="structured"
-                    tabId={session.tabId}
-                    groupId={session.groupId}
-                    sessionId={session.sessionId}
-                    target={target}
-                    agent={session.agent}
-                    isVisible
-                    isFocusedGroup
-                  />
-                </NativeChatComposerEditorOwner>
-              </NativeChatHostOutageOwner>
-            </NativeChatPaneLifetime>
-          </NativeChatViewTabContext>
-        </div>
+        <>
+          {activeBrowser ? (
+            <Suspense fallback={null}>
+              <BrowserPane browserTab={activeBrowser} isActive />
+            </Suspense>
+          ) : null}
+          <div className={activeBrowser ? 'hidden' : 'flex flex-1 min-h-0 min-w-0'}>
+            <NativeChatViewTabContext value={viewTab}>
+              <NativeChatPaneLifetime
+                isVisible={!activeBrowser}
+                shown={!activeBrowser}
+                conversationKey={viewTab.conversation}
+              >
+                <NativeChatHostOutageOwner target={target}>
+                  <NativeChatComposerEditorOwner>
+                    <NativeChatView
+                      mode="structured"
+                      tabId={session.tabId}
+                      groupId={session.groupId}
+                      sessionId={session.sessionId}
+                      target={target}
+                      agent={session.agent}
+                      isVisible={!activeBrowser}
+                      isFocusedGroup={!activeBrowser}
+                    />
+                  </NativeChatComposerEditorOwner>
+                </NativeChatHostOutageOwner>
+              </NativeChatPaneLifetime>
+            </NativeChatViewTabContext>
+          </div>
+        </>
       )}
     </div>
   )

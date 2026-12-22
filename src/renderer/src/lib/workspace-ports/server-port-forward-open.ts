@@ -24,6 +24,7 @@ import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { openWslHostLoopbackDirectly } from './wsl-host-loopback-open'
 import {
   serverForwardsPorts,
+  runtimeSharesVSCodeLoopback,
   serverSshForwardTargetId,
   sshForwardsPorts,
   workspaceRunsOnServer
@@ -40,7 +41,8 @@ export function portSystemBrowserOpener(
     return () => openSystemHttpLink(url)
   }
   // A paired server's localhost reaches the system browser only through a forward of its port.
-  return serverForwardsPorts(target.environmentId) &&
+  return (serverForwardsPorts(target.environmentId) ||
+    runtimeSharesVSCodeLoopback(target.environmentId, worktreeId)) &&
     isLoopbackBrowserUrl(url) &&
     (worktreeId === null || workspaceRunsOnServer(target.environmentId, worktreeId))
     ? () => openServerLoopbackInSystemBrowser(url, target.environmentId, worktreeId)
@@ -75,6 +77,14 @@ export async function openServerLoopbackInSystemBrowser(
         { port, host }
       )
     )
+    return
+  }
+  if (runtimeSharesVSCodeLoopback(environmentId, worktreeId, hostId)) {
+    const localUrl = new URL(rawUrl)
+    if (localUrl.hostname === '0.0.0.0' || localUrl.hostname === '[::]') {
+      localUrl.hostname = 'localhost'
+    }
+    await openSystemHttpLink(localUrl.toString())
     return
   }
   const sshTargetId = serverSshForwardTargetId(environmentId)

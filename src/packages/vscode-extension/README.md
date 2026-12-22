@@ -1,4 +1,4 @@
-# Orca Workbench 0.8.5
+# Orca Workbench 0.8.6
 
 在 VS Code 侧边栏或编辑区的 Webview 中运行完整 Orca 工作区，连接现有的本机 Orca 1.4.312 后端。
 
@@ -7,7 +7,7 @@
 ## 安装与使用
 
 1. 使用 VS Code **1.151.0 或更新版本**，先启动本机 Orca。
-2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.8.5.vsix`。
+2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.8.6.vsix`。
 3. 打开一个可信的本地目录，运行命令 **Orca: 连接本机后端**。
 4. 左侧活动栏的 **Orca** 图标保留原有快捷入口；点击 **打开 Orca 工作区**，仍在中间编辑区打开完整工作区。底部聊天图标及 **Orca: 打开工作区** 也保持此行为。
 5. 辅助侧边栏新增独立的 **Orca** 图标，点击后直接在辅助侧边栏中显示界面，不替换中间编辑器。也可运行 **Orca: 在辅助侧边栏打开**。未配对时在此视图内连接，连接完成后仍留在辅助侧边栏。
@@ -47,6 +47,8 @@
 0.8.5 修复在“新增项目”中选好本机目录后，误提示“使用服务器路径从远程运行时添加项目”的问题。同机 Orca 后端使用运行时连接时，仍可通过 VS Code 文件夹选择器添加已有 Git 项目、普通文件夹或父目录中的多个仓库。目录扫描、普通文件夹确认与项目创建保留所选后端身份；其他服务器和 WSL 主机继续使用各自的路径与浏览方式。
 
 ## 会话独立编辑区标签页
+
+0.8.6 修复本机开发地址的两条浏览器路径：当前同机运行时的 `localhost`、`127.0.0.1` 等环回地址直接交给系统浏览器，不再要求远程端口转发；其他服务器和嵌套 SSH 工作区继续按原来的主机归属处理。独立聊天标签现在能显示在其中打开的 Orca 浏览器页面，顶部“前往会话”按钮可返回原聊天，保留草稿。
 
 右键 Orca 聊天会话标签，选择 **移到新的 VS Code 标签页**。所选会话会在 VS Code 中间编辑区的新 Webview 标签页中显示，可使用 VS Code 的编辑器分组并排排列。继续使用同一后端会话及原有聊天组件，不重建会话或终止运行中的任务。
 
@@ -114,7 +116,7 @@ node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-
 然后在扩展目录使用 `@vscode/vsce` 打包：
 
 ```powershell
-vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.8.5.vsix
+vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.8.6.vsix
 ```
 
 Windows 构建使用系统 .NET Framework C# 编译器生成资源管理器启动器和剪贴板/通知辅助服务；通知构建还需要 Windows 10/11 SDK 和 .NET Framework 4.7.2 或更新版本的引用程序集。宿主 PDF/Git 服务通过 Rolldown 打包。Windows 原生能力仅在 Windows 构建中提供，使用者无需安装 SDK。

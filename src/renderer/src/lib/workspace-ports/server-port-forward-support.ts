@@ -1,5 +1,6 @@
 import { NETWORK_PORT_FORWARD_RUNTIME_CAPABILITY } from '../../../../shared/remote-runtime/protocol/workspace-ports-runtime-capabilities'
 import { readCachedRuntimeEnvironmentCapability } from '@/runtime/rpc/compatibility/runtime-compatibility-cache'
+import { isVSCodeLocalHost } from '@/app-shell/platform/vscode-client'
 import { resolveOwnerOrLocal } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { namedHostForOwnerRef } from '@/lib/workspace/ownership/resolve-owner'
 import { getFixedWorkspaceOperationRoute } from '@/lib/workspace/ownership/fixed-workspace-operation-route'
@@ -190,13 +191,28 @@ export function workspaceRunsOnServer(
   )
 }
 
-/** A system-browser open of this workspace's server localhost can go through a forward of that port. */
+/** This runtime's own loopback is already reachable from the VS Code host. */
+export function runtimeSharesVSCodeLoopback(
+  environmentId: string,
+  worktreeId: string | null | undefined,
+  hostId?: ExecutionHostId
+): boolean {
+  const runtimeHostId = toRuntimeExecutionHostId(environmentId)
+  return (
+    isVSCodeLocalHost(runtimeHostId) &&
+    (!hostId || hostId === runtimeHostId) &&
+    (worktreeId == null || workspaceRunsOnServer(environmentId, worktreeId, hostId))
+  )
+}
+
+/** A system-browser open can reach this workspace's localhost directly or through a forward. */
 export function serverForwardsWorkspacePorts(
   environmentId: string,
   worktreeId: string | null | undefined,
   hostId?: ExecutionHostId
 ): boolean {
   return (
-    serverForwardsPorts(environmentId) && workspaceRunsOnServer(environmentId, worktreeId, hostId)
+    runtimeSharesVSCodeLoopback(environmentId, worktreeId, hostId) ||
+    (serverForwardsPorts(environmentId) && workspaceRunsOnServer(environmentId, worktreeId, hostId))
   )
 }
