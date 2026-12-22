@@ -16,6 +16,7 @@ import { confirmNonGitFolderAdd } from './non-git-folder-confirmation'
 import { translate } from '@/i18n/i18n'
 import { worktreeRefreshOptions } from '../host-selection/add-repo-runtime-owner'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import { canUseLocalAddRepoPath } from './add-repo-browse-authority'
 import { addRepoBusyLabels } from './add-repo-busy-labels'
 import {
   addLocalPathsForGeneration,
@@ -109,7 +110,7 @@ export function useAddRepoLocalFolderFlow({
       gen: number,
       mode: LocalPathAddMode = 'single'
     ): Promise<LocalPathAddResult> => {
-      if (activeRuntimeEnvironmentId?.trim()) {
+      if (!canUseLocalAddRepoPath(activeRuntimeEnvironmentId)) {
         toast.error(
           translate(
             'auto.components.sidebar.useAddRepoLocalFolderFlow.7ab10e4974',
@@ -123,7 +124,7 @@ export function useAddRepoLocalFolderFlow({
       return runWithFinally(
         async () => {
           const attemptId = createNestedRepoTelemetryAttemptId()
-          const scanId = createNestedRepoScanId()
+          const scanId = activeRuntimeEnvironmentId?.trim() ? null : createNestedRepoScanId()
           const showReview = (
             extra: Pick<ShowNestedRepoReviewArgs, 'scan' | 'inProgress' | 'reportProject'>
           ): void =>
@@ -132,17 +133,17 @@ export function useAddRepoLocalFolderFlow({
               selectedPath: path,
               connectionId: null,
               attemptId,
-              runtimeKind: 'local',
+              runtimeKind: scanId ? 'local' : 'runtime',
               scanId,
               runtimeEnvironmentId: activeRuntimeEnvironmentId
             })
           setActiveNestedScanId(scanId, activeRuntimeEnvironmentId ?? null)
-          setNestedScanInProgress(true)
+          setNestedScanInProgress(scanId !== null)
           const scan = await scanNestedRepos(path, undefined, {
-            scanId,
+            ...(scanId ? { scanId } : {}),
             runtimeEnvironmentId: activeRuntimeEnvironmentId ?? null,
             onProgress:
-              mode === 'batch'
+              mode === 'batch' || !scanId
                 ? undefined
                 : (progressScan) => {
                     if (
@@ -164,7 +165,7 @@ export function useAddRepoLocalFolderFlow({
             buildNestedRepoScanTelemetry({
               attemptId,
               surface: 'sidebar',
-              runtimeKind: 'local',
+              runtimeKind: scanId ? 'local' : 'runtime',
               scan
             })
           )
@@ -181,7 +182,7 @@ export function useAddRepoLocalFolderFlow({
           }
           if (scan?.selectedPathKind === 'non_git_folder') {
             closeModal()
-            const folder = confirmNonGitFolderAdd(openModal, path)
+            const folder = confirmNonGitFolderAdd(openModal, path, activeRuntimeEnvironmentId)
             return {
               status: 'paused',
               projectAdded: folder.then((repo) => (repo ? { repo } : null))

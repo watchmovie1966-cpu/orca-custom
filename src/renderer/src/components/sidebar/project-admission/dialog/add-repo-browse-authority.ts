@@ -1,4 +1,15 @@
-import type { ParsedExecutionHost } from '../../../../../../shared/execution-host/execution-host'
+import {
+  toRuntimeExecutionHostId,
+  type ParsedExecutionHost
+} from '../../../../../../shared/execution-host/execution-host'
+import { isVSCodeLocalHost } from '@/app-shell/platform/vscode-client'
+
+export function canUseLocalAddRepoPath(runtimeEnvironmentId: string | null | undefined): boolean {
+  return (
+    !runtimeEnvironmentId?.trim() ||
+    isVSCodeLocalHost(toRuntimeExecutionHostId(runtimeEnvironmentId))
+  )
+}
 
 export type AddRepoBrowseAuthorityActions = {
   browseLocal: () => void
@@ -12,6 +23,10 @@ export function routeAddRepoBrowse(
   actions: AddRepoBrowseAuthorityActions
 ): void {
   if (host?.kind === 'runtime') {
+    if (canUseLocalAddRepoPath(host.environmentId)) {
+      actions.browseLocal()
+      return
+    }
     if (actions.browseWslHost) {
       actions.browseWslHost()
       return
