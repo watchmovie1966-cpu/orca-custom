@@ -20,6 +20,7 @@ import {
 import { zcodePlanSiteOwner, settingsForZcodePlanSiteOwner } from './web-zcode-plan-site'
 import * as cardPreferences from '../workspaces/web-worktree-card-style-sync'
 import { seedBrowserCohortDefaults } from './web-defaults-cohort'
+import { seedVSCodeChatDefaults } from '../../vscode/chat-defaults'
 import { SETTINGS_STORAGE_KEY, UI_STORAGE_KEY, readJson, writeJson } from '../web-storage'
 
 export type WebSettingsApi = NonNullable<PreloadApi['settings']>
@@ -33,6 +34,7 @@ export function getStoredSettings(): GlobalSettings {
   const stored = readJson<Partial<GlobalSettings>>(SETTINGS_STORAGE_KEY, {})
   const migratedStored = prefNorm.migrateStoredWebSettings(stored)
   seedBrowserCohortDefaults(migratedStored, rawStoredSettings)
+  seedVSCodeChatDefaults(migratedStored, stored)
   delete migratedStored.nativeChatAutoContinueAfterUsageLimit
   if (
     hasStoredSettings &&

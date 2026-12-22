@@ -97,7 +97,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     if (!offer) {
       throw new Error('Invalid pairing input')
     }
-    const environment = createStoredWebRuntimeEnvironment({ name: 'Orca · VS Code', offer })
+    const environment = createStoredWebRuntimeEnvironment({ name: 'vscode', offer })
     environment.id = message.environmentId
     environment.preferredEndpointId = `ws-${environment.id}`
     environment.endpoints[0].id = environment.preferredEndpointId

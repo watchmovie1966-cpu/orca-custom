@@ -1,4 +1,4 @@
-# Orca Workbench 0.7.3
+# Orca Workbench 0.7.4
 
 在 VS Code 侧边栏或编辑区的 Webview 中运行完整 Orca 工作区，连接现有的本机 Orca 1.4.312 后端。
 
@@ -7,7 +7,7 @@
 ## 安装与使用
 
 1. 使用 VS Code **1.151.0 或更新版本**，先启动本机 Orca。
-2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.7.3.vsix`。
+2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.7.4.vsix`。
 3. 打开一个可信的本地目录，运行命令 **Orca: 连接本机后端**。
 4. 左侧活动栏的 **Orca** 图标保留原有快捷入口；点击 **打开 Orca 工作区**，仍在中间编辑区打开完整工作区。底部聊天图标及 **Orca: 打开工作区** 也保持此行为。
 5. 辅助侧边栏新增独立的 **Orca** 图标，点击后直接在辅助侧边栏中显示界面，不替换中间编辑器。也可运行 **Orca: 在辅助侧边栏打开**。未配对时在此视图内连接，连接完成后仍留在辅助侧边栏。
@@ -42,6 +42,8 @@
 切换到其他 VS Code 编辑器标签时保留 Webview 上下文。重启或重新加载 VS Code 后，可通过 Webview 序列化机制恢复原先打开的 Orca 面板，并使用 SecretStorage 中的配对重新连接；恢复依赖 VS Code 自身的编辑器恢复设置和后端可用性。**Orca: 重新加载界面**会主动重新加载 Webview。左右侧栏、主题和工作区等状态由现有 Web 客户端机制管理。
 
 0.7.3 将当前工作区、会话的后端标签身份和当前页面写入 VS Code 自身的 Webview state，各视图分别保存。重新加载界面或重开 VS Code 后，等待后端和目录加载完成，再恢复已有工作区与会话；不保存终端进程句柄。记录仅适用于原配对后端，已删除的工作区跳过恢复，断线时保留记录并等待重连，恢复期间的新选择优先。独立会话标签继续使用原有会话恢复机制。升级前的版本没有此记录，升级后选择一次工作区即可建立新的恢复位置。
+
+0.7.4 在插件首次加载时将新建代理的默认界面切换为“聊天”，清除原先按代理保存的界面覆盖，让支持聊天的代理统一跟随此默认值。此迁移只处理 VS Code Webview 本地偏好；迁移后手动修改的界面偏好仍会保留，菜单中显式选择的终端入口继续可用。聊天中的当前连接名称改为 `vscode`。
 
 默认寻找 Orca 标准安装位置。Windows 默认路径为 `%LOCALAPPDATA%/Programs/orca/resources/bin/orca.exe`。找不到时，在扩展设置中填写 `orca.cliPath`；使用独立后端数据目录时填写 `orca.backendDataPath`。更改后重新连接。
 
@@ -91,7 +93,7 @@ node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-
 然后在扩展目录使用 `@vscode/vsce` 打包：
 
 ```powershell
-vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.7.3.vsix
+vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.7.4.vsix
 ```
 
 Windows 构建使用系统 .NET Framework C# 编译器生成资源管理器启动器和剪贴板/通知辅助服务；通知构建还需要 Windows 10/11 SDK 和 .NET Framework 4.7.2 或更新版本的引用程序集。宿主 PDF/Git 服务通过 Rolldown 打包。Windows 原生能力仅在 Windows 构建中提供，使用者无需安装 SDK。
