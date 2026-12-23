@@ -1,7 +1,7 @@
 const { webviewHtml } = require('./webview.cjs')
 const { registerSidebar, sidebarWelcomeHtml } = require('./sidebar.cjs')
 const { createNavigationStore } = require('./navigation-store.cjs')
-const { editorTitle, editorIcon } = require('./editor-presentation.cjs')
+const { editorPresentation, editorTitle, editorIcon } = require('./editor-presentation.cjs')
 
 const panelLocation = (location) => location === 'editor' || location === 'projectsEditor'
 const projectLocation = (location) => location === 'projects' || location === 'projectsEditor'
@@ -10,6 +10,11 @@ function createWorkbenchViews(vscode, context, callbacks) {
   const surfaces = new Map()
   const navigation = createNavigationStore(context, callbacks.getPairing)
   let location = 'editor'
+
+  const workbenchTitle = (presentation) =>
+    vscode.workspace.getConfiguration('orca').get('showWorkbenchEditorTitle', false) === true
+      ? editorTitle(presentation, '工作区')
+      : ''
 
   function select(nextLocation) {
     if (location !== nextLocation) {
@@ -120,7 +125,8 @@ function createWorkbenchViews(vscode, context, callbacks) {
             break
           case 'orca.editorPresentation':
             if (nextLocation === 'editor') {
-              view.title = editorTitle(message.value, '工作区')
+              record.presentation = editorPresentation(message.value)
+              view.title = workbenchTitle(record.presentation)
             }
             break
           case 'orca.hostRequest':
@@ -185,14 +191,14 @@ function createWorkbenchViews(vscode, context, callbacks) {
         restoredPanel ||
         vscode.window.createWebviewPanel(
           nextLocation === 'projectsEditor' ? 'orca.projectNavigatorEditor' : 'orca.chat',
-          nextLocation === 'projectsEditor' ? '项目与会话' : '工作区',
+          nextLocation === 'projectsEditor' ? '项目与会话' : workbenchTitle(),
           vscode.ViewColumn.Active,
           {
             enableScripts: true,
             retainContextWhenHidden: true
           }
         )
-      panel.title = nextLocation === 'projectsEditor' ? '项目与会话' : '工作区'
+      panel.title = nextLocation === 'projectsEditor' ? '项目与会话' : workbenchTitle()
       panel.iconPath = editorIcon(
         vscode,
         context.extensionUri,
@@ -215,6 +221,16 @@ function createWorkbenchViews(vscode, context, callbacks) {
       }
     },
     register() {
+      context.subscriptions.push(
+        vscode.workspace.onDidChangeConfiguration((event) => {
+          if (event.affectsConfiguration('orca.showWorkbenchEditorTitle')) {
+            const record = surfaces.get('editor')
+            if (record) {
+              record.view.title = workbenchTitle(record.presentation)
+            }
+          }
+        })
+      )
       const resolve = (location) => async (view, context) => {
         if (view.visible) {
           select(location)
