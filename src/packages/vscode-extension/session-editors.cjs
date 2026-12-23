@@ -1,7 +1,7 @@
 const { webviewHtml } = require('./webview.cjs')
 const { parseSessionEditor, createSessionEditorState } = require('./session-editor-state.cjs')
 const { editorPresentation, editorTitle, editorIcon } = require('./editor-presentation.cjs')
-const { sessionEditorPlacement } = require('./session-editor-placement.cjs')
+const { sessionEditorPlacement, applyEditorPlacement } = require('./session-editor-placement.cjs')
 
 function createSessionEditors(vscode, context, getPairing, handleHostRequest, revealMain) {
   const state = createSessionEditorState()
@@ -156,14 +156,7 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
     )
     try {
       panel.webview.html = await webviewHtml(panel.webview, context.extensionUri, pairing)
-      if (placement) {
-        panel.reveal(placement.panel.viewColumn ?? vscode.ViewColumn.Active)
-        await vscode.commands.executeCommand(
-          placement.side === 'left'
-            ? 'workbench.action.moveEditorToLeftGroup'
-            : 'workbench.action.moveEditorToRightGroup'
-        )
-      }
+      await applyEditorPlacement(vscode, panel, placement)
     } catch (error) {
       panel.dispose()
       throw error
@@ -171,6 +164,9 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
     return ready
   }
   return {
+    get singlePanel() {
+      return panels.size === 1 ? [...panels.values()][0].panel : null
+    },
     revealSession(target) {
       const record = [...panels.values()].find(
         ({ entry }) =>

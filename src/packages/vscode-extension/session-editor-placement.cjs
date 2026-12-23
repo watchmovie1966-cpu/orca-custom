@@ -19,4 +19,23 @@ function sessionEditorPlacement(vscode, panels, mains) {
   return null
 }
 
-module.exports = { sessionEditorPlacement }
+function workbenchEditorPlacement(vscode, sessionPanel) {
+  if (!sessionPanel || vscode.window.tabGroups.all.flatMap((group) => group.tabs).length !== 1) {
+    return null
+  }
+  const side = vscode.workspace.getConfiguration('orca').get('workbenchEditorPlacement', 'right')
+  return side === 'left' || side === 'right' ? { panel: sessionPanel, side } : null
+}
+
+async function applyEditorPlacement(vscode, panel, placement) {
+  if (placement) {
+    panel.reveal(placement.panel.viewColumn ?? vscode.ViewColumn.Active)
+    await vscode.commands.executeCommand(
+      placement.side === 'left'
+        ? 'workbench.action.moveEditorToLeftGroup'
+        : 'workbench.action.moveEditorToRightGroup'
+    )
+  }
+}
+
+module.exports = { sessionEditorPlacement, workbenchEditorPlacement, applyEditorPlacement }

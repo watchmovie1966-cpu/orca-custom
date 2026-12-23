@@ -2,6 +2,7 @@ const { webviewHtml } = require('./webview.cjs')
 const { registerSidebar, sidebarWelcomeHtml } = require('./sidebar.cjs')
 const { createNavigationStore } = require('./navigation-store.cjs')
 const { editorPresentation, editorTitle, editorIcon } = require('./editor-presentation.cjs')
+const { workbenchEditorPlacement, applyEditorPlacement } = require('./session-editor-placement.cjs')
 
 const panelLocation = (location) => location === 'editor' || location === 'projectsEditor'
 const projectLocation = (location) => location === 'projects' || location === 'projectsEditor'
@@ -58,6 +59,7 @@ function createWorkbenchViews(vscode, context, callbacks) {
   }
 
   async function bind(view, nextLocation, restoredState) {
+    const webview = view.webview
     const record = {
       view,
       location: nextLocation,
@@ -75,7 +77,7 @@ function createWorkbenchViews(vscode, context, callbacks) {
           return
         }
         surfaces.delete(nextLocation)
-        callbacks.sessionEditors.detachMain(view.webview)
+        callbacks.sessionEditors.detachMain(webview)
         callbacks.onDispose(record)
         if (location === nextLocation) {
           callbacks.onRuntimeStatus('disconnected')
@@ -84,7 +86,7 @@ function createWorkbenchViews(vscode, context, callbacks) {
       null,
       context.subscriptions
     )
-    view.webview.onDidReceiveMessage(
+    webview.onDidReceiveMessage(
       async (message) => {
         if (
           !message ||
@@ -108,7 +110,7 @@ function createWorkbenchViews(vscode, context, callbacks) {
         }
         switch (message.type) {
           case 'orca.ready':
-            await view.webview.postMessage({
+            await webview.postMessage({
               type: 'orca.initialize',
               channel: record.channel,
               location: nextLocation,
@@ -116,7 +118,11 @@ function createWorkbenchViews(vscode, context, callbacks) {
               pairingInput: record.pairing.input,
               environmentId: record.pairing.environmentId
             })
-            if (!projectLocation(nextLocation)) {
+            if (
+              surfaces.get(nextLocation) === record &&
+              record.pairing === callbacks.getPairing() &&
+              !projectLocation(nextLocation)
+            ) {
               callbacks.sessionEditors.attachMain(view, record.channel)
             }
             break
@@ -130,7 +136,7 @@ function createWorkbenchViews(vscode, context, callbacks) {
             }
             break
           case 'orca.hostRequest':
-            await callbacks.handleHostRequest(view.webview, message)
+            await callbacks.handleHostRequest(webview, message)
             break
           case 'orca.clientReady':
             record.ready = true
@@ -187,12 +193,16 @@ function createWorkbenchViews(vscode, context, callbacks) {
         existing.view.reveal(existing.view.viewColumn ?? vscode.ViewColumn.Active)
         return
       }
+      const placement =
+        !restoredPanel && nextLocation === 'editor'
+          ? workbenchEditorPlacement(vscode, callbacks.sessionEditors.singlePanel)
+          : null
       const panel =
         restoredPanel ||
         vscode.window.createWebviewPanel(
           nextLocation === 'projectsEditor' ? 'orca.projectNavigatorEditor' : 'orca.chat',
           nextLocation === 'projectsEditor' ? '项目与会话' : workbenchTitle(),
-          vscode.ViewColumn.Active,
+          placement?.panel.viewColumn ?? vscode.ViewColumn.Active,
           {
             enableScripts: true,
             retainContextWhenHidden: true
@@ -215,6 +225,7 @@ function createWorkbenchViews(vscode, context, callbacks) {
       )
       try {
         await bind(panel, nextLocation, restoredState)
+        await applyEditorPlacement(vscode, panel, placement)
       } catch (error) {
         panel.dispose()
         throw error
