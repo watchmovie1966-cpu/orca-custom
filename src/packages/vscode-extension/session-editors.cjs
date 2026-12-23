@@ -1,6 +1,7 @@
 const { webviewHtml } = require('./webview.cjs')
 const { parseSessionEditor, createSessionEditorState } = require('./session-editor-state.cjs')
 const { editorPresentation, editorTitle, editorIcon } = require('./editor-presentation.cjs')
+const { sessionEditorPlacement } = require('./session-editor-placement.cjs')
 
 function createSessionEditors(vscode, context, getPairing, handleHostRequest, revealMain) {
   const state = createSessionEditorState()
@@ -76,18 +77,13 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
       reveal(panels.get(entry.id))
       return panels.get(entry.id)?.ready ?? { ok: true, windowKey: entry.id }
     }
-    const splitFrom =
-      !restoredPanel &&
-      panels.size === 1 &&
-      vscode.workspace.getConfiguration('orca').get('autoSplitSecondSessionEditor', false) === true
-        ? [...panels.values()][0].panel
-        : null
+    const placement = restoredPanel ? null : sessionEditorPlacement(vscode, panels, mains)
     const panel =
       restoredPanel ||
       vscode.window.createWebviewPanel(
         'orca.sessionEditor',
         editorTitle(session, '会话'),
-        splitFrom?.viewColumn ?? vscode.ViewColumn.Active,
+        placement?.panel.viewColumn ?? vscode.ViewColumn.Active,
         { enableScripts: true, retainContextWhenHidden: true }
       )
     panel.title = editorTitle(session, '会话')
@@ -160,13 +156,10 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
     )
     try {
       panel.webview.html = await webviewHtml(panel.webview, context.extensionUri, pairing)
-      if (splitFrom) {
-        const side = vscode.workspace
-          .getConfiguration('orca')
-          .get('secondSessionEditorSide', 'right')
-        panel.reveal(splitFrom.viewColumn ?? vscode.ViewColumn.Active)
+      if (placement) {
+        panel.reveal(placement.panel.viewColumn ?? vscode.ViewColumn.Active)
         await vscode.commands.executeCommand(
-          side === 'left'
+          placement.side === 'left'
             ? 'workbench.action.moveEditorToLeftGroup'
             : 'workbench.action.moveEditorToRightGroup'
         )

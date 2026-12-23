@@ -1,7 +1,7 @@
 {
   "name": "orca-workbench",
   "displayName": "Orca Workbench",
-  "version": "0.8.8",
+  "version": "0.8.9",
   "description": "在 Webview 中使用完整 Orca 工作区，支持本机文件、资源管理器右键打开与本机后端。",
   "categories": [
     "Other"
@@ -237,6 +237,27 @@
           "default": "newTab",
           "scope": "window",
           "description": "仅设置辅助侧边栏中项目与会话列表的打开位置，适用于完整工作区侧栏和独立项目列表。编辑区的列表在编辑区工作区内跳转；已在独立标签页打开的会话会定位到原标签，保留栏位和草稿。"
+        },
+        "orca.firstSessionEditorPlacement": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "left",
+            "right"
+          ],
+          "enumItemLabels": [
+            "正常",
+            "左边",
+            "右边"
+          ],
+          "enumDescriptions": [
+            "正常：在当前编辑组打开，不自动分栏。",
+            "左边：将新会话放到主 Orca 工作区左侧，形成双栏。",
+            "右边：将新会话放到主 Orca 工作区右侧，形成双栏。"
+          ],
+          "default": "left",
+          "scope": "window",
+          "description": "首个独立会话的打开位置。仅当整个编辑区只有一个主 Orca 工作区标签时生效，默认左边。已打开的独立会话、重启恢复和存在其他编辑器标签时保持正常打开行为。第二个独立会话仍由原有的自动分栏设置控制。"
         },
         "orca.autoSplitSecondSessionEditor": {
           "type": "boolean",
