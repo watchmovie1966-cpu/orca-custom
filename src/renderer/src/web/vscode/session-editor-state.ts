@@ -9,6 +9,8 @@ export type VSCodeSessionDescriptor = {
   environmentId: string
   agent: string
   title: string
+  projectName?: string
+  workspaceName?: string
 }
 export type VSCodeSessionEditor = { id: string; session: VSCodeSessionDescriptor }
 let ownEditor: VSCodeSessionEditor | null = null

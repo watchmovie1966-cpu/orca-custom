@@ -12,6 +12,7 @@ import {
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
 import { isVSCodeClient, isVSCodeProjectNavigator } from '@/app-shell/platform/vscode-client'
 import { requestVSCodeHost } from '@/web/vscode/host-bridge'
+import { getVSCodeWorkspaceLabels } from '@/web/vscode/editor-presentation'
 import { toast } from 'sonner'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import {
@@ -73,6 +74,7 @@ export function activateStructuredAgentSessionTab(args: {
       groupId: tab.groupId,
       sessionId: tab.entityId,
       agent: tab.agentSessionAgent,
+      ...getVSCodeWorkspaceLabels(state, args.worktreeId, environmentId),
       title: tab.customLabel || tab.label || 'Chat'
     }).catch((error) => toast.error(error instanceof Error ? error.message : String(error)))
     return true

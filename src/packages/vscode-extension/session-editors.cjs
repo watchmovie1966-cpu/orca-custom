@@ -1,5 +1,6 @@
 const { webviewHtml } = require('./webview.cjs')
 const { parseSessionEditor, createSessionEditorState } = require('./session-editor-state.cjs')
+const { editorPresentation, editorTitle, editorIcon } = require('./editor-presentation.cjs')
 
 function createSessionEditors(vscode, context, getPairing, handleHostRequest, revealMain) {
   const state = createSessionEditorState()
@@ -85,16 +86,16 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
       restoredPanel ||
       vscode.window.createWebviewPanel(
         'orca.sessionEditor',
-        '',
+        editorTitle(session, '会话'),
         splitFrom?.viewColumn ?? vscode.ViewColumn.Active,
         { enableScripts: true, retainContextWhenHidden: true }
       )
-    panel.title = ''
+    panel.title = editorTitle(session, '会话')
     panel.webview.options = {
       enableScripts: true,
       localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist', 'web')]
     }
-    panel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'orca.svg')
+    panel.iconPath = editorIcon(vscode, context.extensionUri)
     let resolveReady
     let rejectReady
     const ready = new Promise((resolve, reject) => {
@@ -139,6 +140,14 @@ function createSessionEditors(vscode, context, getPairing, handleHostRequest, re
             environmentId: pairing.environmentId,
             sessionEditor: { id: entry.id, session }
           })
+        } else if (message.type === 'orca.editorPresentation') {
+          const presentation = editorPresentation(message.value)
+          entry.session = {
+            ...entry.session,
+            ...presentation,
+            title: presentation.title || entry.session.title
+          }
+          panel.title = editorTitle(entry.session, '会话')
         } else if (message.type === 'orca.hostRequest') {
           await handleHostRequest(panel.webview, message)
         } else if (message.type === 'orca.error') {

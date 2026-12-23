@@ -1,4 +1,5 @@
 const { navigationSetting } = require('./navigation-settings.cjs')
+const { editorIcon } = require('./editor-presentation.cjs')
 
 const ENTRIES = [
   ['打开 Orca 工作区', 'orca.openWorkbench', 'layout'],
@@ -44,7 +45,10 @@ function registerSidebar(vscode, context, resolveWebviewView, resolveProjectsVie
         const item = new vscode.TreeItem(label, vscode.TreeItemCollapsibleState.None)
         item.id = command
         item.command = { command, title: label }
-        item.iconPath = new vscode.ThemeIcon(icon)
+        item.iconPath =
+          command === 'orca.openProjectsEditor'
+            ? editorIcon(vscode, context.extensionUri, 'projects')
+            : new vscode.ThemeIcon(icon)
         item.tooltip = command === 'orca.openWorkbench' ? '在编辑区打开完整 Orca 工作区' : label
         return item
       }

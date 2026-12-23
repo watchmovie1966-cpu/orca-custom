@@ -11,6 +11,9 @@ function parseSessionEditor(value, environmentId) {
   }
   return Object.fromEntries([
     ...keys.map((key) => [key, value[key]]),
+    ...['projectName', 'workspaceName']
+      .filter((key) => typeof value[key] === 'string' && value[key].length <= 4096)
+      .map((key) => [key, value[key]]),
     ['environmentId', environmentId]
   ])
 }

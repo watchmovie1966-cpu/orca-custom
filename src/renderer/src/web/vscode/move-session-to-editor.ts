@@ -6,6 +6,7 @@ import { requestVSCodeHost } from './host-bridge'
 import type { TabWindowWorkspace } from '@/lib/workspace/ownership/tab-window-moves'
 import type { ClaimResult } from '../../../../shared/window-ownership/window-ownership-contracts'
 import { setPendingSessionEditor } from './session-editor-state'
+import { getVSCodeWorkspaceLabels } from './editor-presentation'
 
 export async function moveSessionToVSCodeEditor(
   workspace: TabWindowWorkspace,
@@ -29,6 +30,7 @@ export async function moveSessionToVSCodeEditor(
     worktreeId: workspace.workspaceKey,
     environmentId,
     agent: tab.agentSessionAgent,
+    ...getVSCodeWorkspaceLabels(state, workspace.workspaceKey, environmentId),
     title: tab.customLabel || tab.label || '会话'
   }
   const editor = { id: 'pending', session }

@@ -31,7 +31,9 @@ const sessionEditorSchema = z.object({
     worktreeId: z.string(),
     environmentId: z.string(),
     agent: z.string(),
-    title: z.string()
+    title: z.string(),
+    projectName: z.string().max(4096).optional(),
+    workspaceName: z.string().max(4096).optional()
   })
 })
 
@@ -118,6 +120,14 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     started = true
     void import('../main')
       .then(async () => {
+        const { installVSCodeEditorPresentation } = await import('./editor-presentation')
+        installVSCodeEditorPresentation(environment.id, sessionEditor, (value) => {
+          if (sessionEditor) {
+            Object.assign(sessionEditor.session, value)
+            vscode.setState({ version: 2, sessionEditor })
+          }
+          vscode.postMessage({ type: 'orca.editorPresentation', channel, value })
+        })
         if (!sessionEditor) {
           const { installVSCodeWorkspaceNavigation } = await import('./workspace-navigation')
           installVSCodeWorkspaceNavigation(environment.id, workspaceNavigation, (navigation) => {

@@ -42,7 +42,7 @@
 
 ## VS Code Workbench 原型
 
-源码位于 `src/packages/vscode-extension/`，当前版本为 `0.8.6`。它连接现有的本机 Orca 后端，在侧边栏或编辑区的 Webview 中运行完整 Orca 网页客户端。项目栏、聊天、Agent、终端、文件、Git、工具栏和状态栏均复用现有 React 界面，保留侧栏互换、缩放、折叠及网页端已有的功能。
+源码位于 `src/packages/vscode-extension/`，当前版本为 `0.8.7`。它连接现有的本机 Orca 后端，在侧边栏或编辑区的 Webview 中运行完整 Orca 网页客户端。项目栏、聊天、Agent、终端、文件、Git、工具栏和状态栏均复用现有 React 界面，保留侧栏互换、缩放、折叠及网页端已有的功能。
 
 0.3.0 通过 VS Code 宿主接入本机文件打开、文件管理器定位与原生目录选择，并增加 VS Code 资源管理器及 Windows 系统资源管理器右键入口。Windows 菜单仅注册当前用户，使用随包编译的小型 .NET 启动器传递编码后的路径，可从命令面板安装或移除；SSH 与其他运行时路径不会被当成本机路径打开。
 
@@ -89,6 +89,8 @@ node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-
 ```
 
 安全测试也通过独立 GitHub Actions 工作流在 Windows 和 Linux 上执行。详细的 VSIX 打包、安装步骤和本机后端限制，见 [扩展说明](../src/packages/vscode-extension/README.md)。构建生成的 `dist/` 和 VSIX 文件不进入 Git，源码、入口、图标、许可证和验证脚本随提交保留。
+
+0.8.7 通过独立的展示信息通道更新 VS Code 原生编辑器标题，按所属执行主机读取项目和工作区名称，保留会话身份与草稿交接逻辑。独立会话的项目、工作区名称可选，兼容旧版序列化数据；展示更新只能修改名称字段。编辑器图标按 VS Code 的 light/dark 图标协议选择深浅资源，“项目与会话”各入口使用统一的文件夹与对话气泡图标。
 
 ## 已有验证与边界
 

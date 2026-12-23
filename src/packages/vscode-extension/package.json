@@ -1,7 +1,7 @@
 {
   "name": "orca-workbench",
   "displayName": "Orca Workbench",
-  "version": "0.8.6",
+  "version": "0.8.7",
   "description": "在 Webview 中使用完整 Orca 工作区，支持本机文件、资源管理器右键打开与本机后端。",
   "categories": [
     "Other"
@@ -149,7 +149,10 @@
       {
         "command": "orca.openProjects",
         "title": "Orca: 查看项目与会话",
-        "icon": "$(layout-sidebar-left)"
+        "icon": {
+          "light": "media/projects-light.svg",
+          "dark": "media/projects-dark.svg"
+        }
       },
       {
         "command": "orca.connectProjects",
@@ -167,7 +170,10 @@
       {
         "command": "orca.openProjectsEditor",
         "title": "Orca: 在编辑区打开项目与会话",
-        "icon": "$(layout-sidebar-left)"
+        "icon": {
+          "light": "media/projects-light.svg",
+          "dark": "media/projects-dark.svg"
+        }
       },
       {
         "command": "orca.configureNotificationLocation",

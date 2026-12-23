@@ -1,6 +1,7 @@
 const { webviewHtml } = require('./webview.cjs')
 const { registerSidebar, sidebarWelcomeHtml } = require('./sidebar.cjs')
 const { createNavigationStore } = require('./navigation-store.cjs')
+const { editorTitle, editorIcon } = require('./editor-presentation.cjs')
 
 const panelLocation = (location) => location === 'editor' || location === 'projectsEditor'
 const projectLocation = (location) => location === 'projects' || location === 'projectsEditor'
@@ -117,6 +118,11 @@ function createWorkbenchViews(vscode, context, callbacks) {
           case 'orca.saveNavigation':
             await navigation.save(nextLocation, message.value)
             break
+          case 'orca.editorPresentation':
+            if (nextLocation === 'editor') {
+              view.title = editorTitle(message.value, '工作区')
+            }
+            break
           case 'orca.hostRequest':
             await callbacks.handleHostRequest(view.webview, message)
             break
@@ -179,18 +185,18 @@ function createWorkbenchViews(vscode, context, callbacks) {
         restoredPanel ||
         vscode.window.createWebviewPanel(
           nextLocation === 'projectsEditor' ? 'orca.projectNavigatorEditor' : 'orca.chat',
-          nextLocation === 'projectsEditor' ? '项目与会话' : '',
+          nextLocation === 'projectsEditor' ? '项目与会话' : '工作区',
           vscode.ViewColumn.Active,
           {
             enableScripts: true,
             retainContextWhenHidden: true
           }
         )
-      panel.title = nextLocation === 'projectsEditor' ? '项目与会话' : ''
-      panel.iconPath = vscode.Uri.joinPath(
+      panel.title = nextLocation === 'projectsEditor' ? '项目与会话' : '工作区'
+      panel.iconPath = editorIcon(
+        vscode,
         context.extensionUri,
-        'media',
-        projectLocation(nextLocation) ? 'projects.svg' : 'orca.svg'
+        projectLocation(nextLocation) ? 'projects' : 'orca'
       )
       panel.onDidChangeViewState(
         () => {
