@@ -12,6 +12,8 @@ import { cn } from '@/lib/class-names'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { appStoreActions } from '@/store/actions'
+import { useProjectSessionStatus } from '../session-status/project-session-status-context'
+import { ProjectSessionStatusMenu } from '../session-status/ProjectSessionStatusMenu'
 
 const LazyAgentsSidebarIntroPopoverContent = lazyWithRetry(
   () =>
@@ -59,6 +61,7 @@ const SidebarHeader = React.memo(function SidebarHeader({
   windowScoped = false
 }: SidebarHeaderProps) {
   const t = useTranslate()
+  const projectSessionStatus = useProjectSessionStatus()
   const scopedWindow = projectScoped || windowScoped
   const sidebarBody = useAppStoreKey('sidebarBody', (sidebarBody) =>
     scopedWindow ? 'workspaces' : (sidebarBody ?? 'workspaces')
@@ -80,7 +83,11 @@ const SidebarHeader = React.memo(function SidebarHeader({
   const introDescriptionId = useId()
   // Existing users who opted into the former Experimental Agents view get one explanation.
   const introOpen =
-    migratedFromExperimental && !agentsSidebarIntroShown && !activityInbox && !scopedWindow
+    migratedFromExperimental &&
+    !agentsSidebarIntroShown &&
+    !activityInbox &&
+    !scopedWindow &&
+    !projectSessionStatus
   const hasOpenedIntro = useLatchedOpen(introOpen)
   const acknowledgeIntro = React.useCallback(() => {
     void updateSettings?.({ agentsSidebarIntroShown: true })
@@ -142,7 +149,12 @@ const SidebarHeader = React.memo(function SidebarHeader({
           projectScoped={projectScoped}
           windowScoped={scopedWindow}
           activityBell={
-            activityInbox || scopedWindow ? null : (
+            projectSessionStatus ? (
+              <ProjectSessionStatusMenu
+                badgeTarget={activityBadgeTarget}
+                badgeTooltipTarget={activityTooltipTarget}
+              />
+            ) : activityInbox || scopedWindow ? null : (
               <Popover
                 open={introOpen}
                 onOpenChange={(open) => {

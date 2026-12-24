@@ -25,7 +25,10 @@ import HiddenProjectsSection from './hidden-projects/HiddenProjectsSection'
 import SidebarToolbar from './chrome/SidebarToolbar'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
-import { ActivityThreadCollapseContext } from '@/components/activity/thread-list/activity-thread-collapse-context'
+import {
+  ActivityThreadCollapseContext,
+  useActivityThreadCollapseState
+} from '@/components/activity/thread-list/activity-thread-collapse-context'
 import { useSidebarProjectDrop } from './project-admission/drop/useSidebarProjectDrop'
 import { SidebarProjectDropOverlay } from './project-admission/drop/SidebarProjectDropOverlay'
 import { useWorkspaceBoardPanel } from './workspace-board/surface/useWorkspaceBoardPanel'
@@ -61,6 +64,7 @@ import { SidebarModalHost } from './SidebarModalHost'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import { appStoreActions } from '@/store/actions'
 import { sidebarWidthForPlacement, useSidebarsSwapped } from '@/app-shell/chrome/sidebar-placement'
+import { useProjectSessionStatus } from './session-status/project-session-status-context'
 
 const SidebarBotsSection = lazyWithRetry(() =>
   import('@/components/bots/SidebarBotsSection').then((module) => ({
@@ -87,6 +91,7 @@ function Sidebar({
   worktreeScrollAnchorRef
 }: SidebarProps): React.JSX.Element {
   const standalone = standaloneWidth !== undefined
+  const projectSessionStatus = useProjectSessionStatus()
   const sidebarsSwapped = useSidebarsSwapped()
   // Whether the list shows: collapsed on a rail page (rail on) while the saved choice stays.
   const sidebarOpen = useAppStore(selectWorkspaceListOpen) || standalone
@@ -114,7 +119,9 @@ function Sidebar({
   // Frozen per profile at first load: new profiles get no Workspace board entry point at all.
   const workspaceBoardAvailable = isWorkspaceBoardAvailable(settings)
   // With the experimental Activity Center and app rail on, Activity is an inbox opened from the rail; it mounts only while open.
-  const activityInbox = useAppStore((s) => !setScoped && selectActivityInboxEnabled(s))
+  const activityInbox = useAppStore(
+    (s) => !projectSessionStatus && !setScoped && selectActivityInboxEnabled(s)
+  )
   const agentDashboardDrawerOpen = useAppStoreKey('agentDashboardDrawerOpen')
   const agentReadFilter = useAppStoreKey('agentsReadFilter')
   const setAgentReadFilter = appStoreActions.setAgentsReadFilter
@@ -130,26 +137,7 @@ function Sidebar({
   const [agentBadgeTooltipTarget, setAgentBadgeTooltipTarget] =
     React.useState<HTMLSpanElement | null>(null)
   const agentsScrollTopRef = React.useRef(0)
-  // Retain collapse state and scroll geometry across Agents-list unmounts.
-  const [agentsCollapsedGroupKeys, setAgentsCollapsedGroupKeys] = React.useState<
-    ReadonlySet<string>
-  >(() => new Set())
-  const agentsCollapseState = useMemo(
-    () => ({
-      collapsedGroupKeys: agentsCollapsedGroupKeys,
-      onToggleGroupCollapse: (groupKey: string) =>
-        setAgentsCollapsedGroupKeys((prev) => {
-          const next = new Set(prev)
-          if (next.has(groupKey)) {
-            next.delete(groupKey)
-          } else {
-            next.add(groupKey)
-          }
-          return next
-        })
-    }),
-    [agentsCollapsedGroupKeys]
-  )
+  const agentsCollapseState = useActivityThreadCollapseState()
   const statusBarVisible = useAppStoreKey('statusBarVisible')
   const leftSidebarStyle = useMemo(() => resolveLeftSidebarStyleVariables(settings), [settings])
   const { dropOwnerRef, dropHandlers, affordance } = useSidebarProjectDrop()
@@ -264,6 +252,7 @@ function Sidebar({
               setReadFilter={setAgentReadFilter}
               groupBy={agentGroupBy}
               setGroupBy={setAgentGroupBy}
+              statusFilter={projectSessionStatus?.filter}
               query={agentQuery}
               setQuery={setAgentQuery}
               optionsTarget={agentOptionsTarget}

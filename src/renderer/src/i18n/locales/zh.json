@@ -35476,7 +35476,15 @@
     "movingSession": "正在移交会话…",
     "sessionInEditor": "此会话已在独立的 VS Code 编辑区标签页中打开。",
     "goToSession": "前往会话",
-    "moveBackHere": "移回此处"
+    "moveBackHere": "移回此处",
+    "projectSessions": {
+      "all": "全部会话",
+      "active": "活跃会话",
+      "working": "运行中",
+      "attention": "等待我",
+      "statusFilter": "会话状态筛选",
+      "showProjects": "显示项目与工作区"
+    }
   },
   "ports": {
     "relayedForwards": {

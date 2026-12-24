@@ -35596,7 +35596,15 @@
     "movingSession": "Moving session…",
     "sessionInEditor": "This session is open in a separate VS Code editor tab.",
     "goToSession": "Go to Session",
-    "moveBackHere": "Move Back Here"
+    "moveBackHere": "Move Back Here",
+    "projectSessions": {
+      "all": "All sessions",
+      "active": "Active sessions",
+      "working": "Working",
+      "attention": "Needs you",
+      "statusFilter": "Session status filter",
+      "showProjects": "Show projects and workspaces"
+    }
   },
   "ports": {
     "relayedForwards": {

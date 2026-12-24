@@ -25,6 +25,7 @@ import {
   selectWorktreesByRepo
 } from '@/store/workspaces/catalog/workspace-record-fields'
 import { appStoreActions } from '@/store/actions'
+import type { ActivityThreadStatusFilter } from '../threads/activity-thread-status-filter'
 
 /** Select threads by revealing their existing panes; threads whose panes are gone remain listed but inert. */
 export type SidebarAgentsListProps = {
@@ -35,6 +36,7 @@ export type SidebarAgentsListProps = {
   setGroupBy: (groupBy: ActivityGroupBy) => void
   query: string
   setQuery: (query: string) => void
+  statusFilter?: ActivityThreadStatusFilter
   badgeTarget?: HTMLElement | null
   badgeTooltipTarget?: HTMLElement | null
   optionsTarget?: HTMLElement | null
@@ -59,6 +61,7 @@ export default function SidebarAgentsList({
     groupBy: listProps.groupBy,
     selectedPaneKey,
     showChildAgents,
+    statusFilter: listProps.statusFilter,
     badgeOnly: !active
   })
   const { visibleThreads } = threads

@@ -1,4 +1,4 @@
-# Orca Workbench 0.8.10
+# Orca Workbench 0.8.11
 
 在 VS Code 侧边栏或编辑区的 Webview 中运行完整 Orca 工作区，连接现有的本机 Orca 1.4.312 后端。
 
@@ -7,7 +7,7 @@
 ## 安装与使用
 
 1. 使用 VS Code **1.151.0 或更新版本**，先启动本机 Orca。
-2. 从 [Open VSX](https://open-vsx.org/extension/aiself/orca-workbench) 安装 **Orca Workbench**（发布者 `aiself`，扩展 ID `aiself.orca-workbench`），或在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择相应的 `0.8.10` 安装包。
+2. 从 [Open VSX](https://open-vsx.org/extension/aiself/orca-workbench) 安装 **Orca Workbench**（发布者 `aiself`，扩展 ID `aiself.orca-workbench`），或在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择相应的 `0.8.11` 安装包。
 3. 打开一个可信的本地目录，运行命令 **Orca: 连接本机后端**。
 4. 左侧活动栏的 **Orca** 图标保留原有快捷入口；点击 **打开 Orca 工作区**，仍在中间编辑区打开完整工作区。底部聊天图标及 **Orca: 打开工作区** 也保持此行为。
 5. 辅助侧边栏新增独立的 **Orca** 图标，点击后直接在辅助侧边栏中显示界面，不替换中间编辑器。也可运行 **Orca: 在辅助侧边栏打开**。未配对时在此视图内连接，连接完成后仍留在辅助侧边栏。
@@ -24,6 +24,8 @@ Open VSX 版本使用 `aiself.orca-workbench`，与早期本地版本 `orca-loca
 辅助侧边栏宽度不超过 700px 时，初次加载和切换工作区会收起 Orca 内部的项目栏、工具栏，为聊天和终端留出空间；仍可通过原有切换按钮打开它们。此行为只作用于辅助侧边栏 Webview。
 
 ## 项目与会话辅助侧栏
+
+0.8.11 在项目标题旁的小铃铛提供会话状态筛选，可选 **全部会话 / 活跃会话 / 运行中 / 等待我**。首次打开独立的“项目与会话”视图时默认启用活跃会话，并按状态分组；活跃包含正在运行、监控中，以及等待输入或权限确认的会话。已完成和闲置的会话可切到“全部会话”查看。菜单中的“显示项目与工作区”可返回原项目树。筛选选择随视图与配对后端单独保存，重新加载后恢复；活动中心设置不再隐藏这里的小铃铛。编辑区的“项目与会话”列表也支持相同筛选，完整工作区保留原有显示方式和设置。
 
 辅助侧边栏新增独立的 **项目与会话** 入口，也可执行 **Orca: 查看项目与会话**。完整工作区辅助侧栏的标题栏也提供此视图的图标入口。此视图直接复用原来的搜索框、项目、工作区和智能体/聊天会话树，保留展开、折叠、搜索和原有条目样式；不显示中间的聊天/终端区域和文件/Git 工具区。
 
@@ -128,7 +130,7 @@ node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-
 然后在扩展目录使用 `@vscode/vsce` 打包：
 
 ```powershell
-vsce package --no-dependencies --allow-missing-repository --out ../../../dist/aiself.orca-workbench-0.8.10.vsix
+vsce package --no-dependencies --allow-missing-repository --out ../../../dist/aiself.orca-workbench-0.8.11.vsix
 ```
 
 Windows 构建使用系统 .NET Framework C# 编译器生成资源管理器启动器和剪贴板/通知辅助服务；通知构建还需要 Windows 10/11 SDK 和 .NET Framework 4.7.2 或更新版本的引用程序集。宿主 PDF/Git 服务通过 Rolldown 打包。Windows 原生能力仅在 Windows 构建中提供，使用者无需安装 SDK。

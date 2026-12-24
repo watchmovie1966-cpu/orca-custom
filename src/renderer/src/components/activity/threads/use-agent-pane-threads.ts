@@ -35,6 +35,10 @@ import type {
   ThreadReadFilter
 } from '../../../../../shared/agent-status/presentation/agents-view-thread-filters'
 import type { ActivityThreadGroup, AgentPaneThread } from './activity-thread-types'
+import {
+  matchesActivityThreadStatusFilter,
+  type ActivityThreadStatusFilter
+} from './activity-thread-status-filter'
 
 const EMPTY_PANE_KEYS: ReadonlySet<string> = new Set()
 const EMPTY_THREADS: AgentPaneThread[] = []
@@ -73,6 +77,7 @@ export function useAgentPaneThreads(args: {
   groupBy: ActivityGroupBy
   selectedPaneKey: string | null
   showChildAgents?: boolean
+  statusFilter?: ActivityThreadStatusFilter
   /** Prepare only live badge rows, omitting list groups and bulk-action sets. */
   badgeOnly?: boolean
 }): {
@@ -92,6 +97,7 @@ export function useAgentPaneThreads(args: {
     groupBy,
     selectedPaneKey,
     showChildAgents = false,
+    statusFilter = 'all',
     badgeOnly = false
   } = args
   const agentsVisibleHostIds = useAppStoreKey('agentsVisibleHostIds')
@@ -171,6 +177,9 @@ export function useAgentPaneThreads(args: {
     const matchesSearchQuery =
       normalizedQuery === null ? null : createActivityThreadSearchMatcher(normalizedQuery)
     return scopeVisibleThreads.filter((thread) => {
+      if (!matchesActivityThreadStatusFilter(thread, statusFilter)) {
+        return false
+      }
       // Keep live agents and the selected row visible after marking read; migration blocks are unavailable.
       if (
         readFilter === 'unread' &&
@@ -197,7 +206,8 @@ export function useAgentPaneThreads(args: {
     deferredQuery,
     effectiveSelectedPaneKey,
     showChildAgents,
-    hiddenChildAgentPaneKeys
+    hiddenChildAgentPaneKeys,
+    statusFilter
   ])
 
   const markAllReadThreads = useMemo(
