@@ -10,6 +10,28 @@ let channel = ''
 let nextRequestId = 0
 const pending = new Map<number, PendingRequest>()
 
+export function postVSCodeHostEvent(type: string): void {
+  vscode?.postMessage({ type, channel })
+}
+
+export function subscribeVSCodeHostEvent(type: string, callback: () => void): () => void {
+  const listener = (event: MessageEvent<unknown>): void => {
+    const message = event.data
+    if (
+      message &&
+      typeof message === 'object' &&
+      'channel' in message &&
+      message.channel === channel &&
+      'type' in message &&
+      message.type === type
+    ) {
+      callback()
+    }
+  }
+  window.addEventListener('message', listener)
+  return () => window.removeEventListener('message', listener)
+}
+
 export function installVSCodeHostBridge(api: VSCodeApi, hostChannel: string): void {
   if (vscode) {
     return

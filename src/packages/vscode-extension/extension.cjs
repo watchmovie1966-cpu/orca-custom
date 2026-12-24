@@ -12,6 +12,7 @@ const { createWorkbenchViews } = require('./workbench-views.cjs')
 const { createSessionEditors } = require('./session-editors.cjs')
 const { createNavigationRouter } = require('./navigation-router.cjs')
 const { configureNavigation } = require('./navigation-settings.cjs')
+const { createProjectSessionCommands } = require('./project-session-commands.cjs')
 
 const SECRET_KEY = 'orca.runtimePairing.v1'
 
@@ -54,7 +55,10 @@ async function activate(context) {
     onReady: async (surface) => {
       await sendResources(surface)
       await navigation.flush(surface)
+      await projectSessions.ready(surface)
     },
+    onProjectNavigatorFocus: (surface) => projectSessions.focused(surface),
+    onProjectNavigatorReady: (surface) => projectSessions.ready(surface),
     onResult: (surface, message) => {
       if (message.type === 'orca.notificationResult' && !navigation.result(surface, message)) {
         return
@@ -72,6 +76,7 @@ async function activate(context) {
     },
     onDispose: (surface) => {
       navigation.disposeSurface(surface)
+      projectSessions.dispose(surface)
       for (const [id, job] of resourceJobs) {
         if (job.location === surface.location) {
           resourceJobs.delete(id)
@@ -86,6 +91,7 @@ async function activate(context) {
     sessionEditors,
     openWorkbench
   )
+  const projectSessions = createProjectSessionCommands(workbench, openWorkbench)
 
   const diagnostics = () => ({
     paired: Boolean(pairing),
@@ -322,6 +328,12 @@ async function activate(context) {
     'orca.openSidebar': () => openWorkbench(undefined, 'sidebar'),
     'orca.openProjects': () => openWorkbench(undefined, 'projects'),
     'orca.openProjectsEditor': () => openWorkbench(undefined, 'projectsEditor'),
+    'orca.toggleProjectSessions': () => projectSessions.toggle(),
+    'orca.configureProjectSessionsShortcut': () =>
+      vscode.commands.executeCommand(
+        'workbench.action.openGlobalKeybindings',
+        '@command:orca.toggleProjectSessions'
+      ),
     'orca.configureNotificationLocation': () =>
       configureNavigation(vscode, 'notificationOpenLocation'),
     'orca.configureProjectSessionLocation': () =>

@@ -118,3 +118,9 @@ Windows 安装包内容已验证，安装包内界面入口与构建结果逐字
 - `src/renderer/src/components/sidebar/` 与 `src/renderer/src/components/right-sidebar/`：缩放方向和开关图标。
 
 继续开发时先阅读 `AGENTS.md` 和 `docs/STYLEGUIDE.md`。保持官方远程为 `upstream`，定制仓库为 `origin`，不要把定制改动推到官方仓库。
+
+## VS Code 0.8.13 小铃铛自定义快捷键
+
+新增 `orca.toggleProjectSessions`，与项目列表中的小铃铛使用同一状态入口，在项目树与会话列表之间切换并保留状态筛选。快捷键由 VS Code 原生键盘快捷方式管理，默认不绑定；`orca.configureProjectSessionsShortcut` 直接打开命令的按键配置。独立项目列表标题菜单和插件相关设置提供入口。
+
+宿主仅向目标项目列表的既有通道发送切换事件。最近操作且可见的列表优先，另一处可见时使用另一处；两处均隐藏时打开最近操作的位置。加载前的切换按奇偶保留到客户端就绪，销毁视图时清理待处理事件，其他工作区与聊天视图不接收此命令。焦点消息仍校验当前视图、配对与随机通道。

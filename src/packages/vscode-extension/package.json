@@ -1,7 +1,7 @@
 {
   "name": "orca-workbench",
   "displayName": "Orca Workbench",
-  "version": "0.8.12",
+  "version": "0.8.13",
   "description": "在 Webview 中使用完整 Orca 工作区，支持本机文件、资源管理器右键打开与本机后端。",
   "categories": [
     "Other"
@@ -67,6 +67,16 @@
       ]
     },
     "commands": [
+      {
+        "command": "orca.toggleProjectSessions",
+        "title": "Orca: 切换项目／会话视图（小铃铛）",
+        "icon": "$(bell)"
+      },
+      {
+        "command": "orca.configureProjectSessionsShortcut",
+        "title": "Orca: 配置小铃铛快捷键",
+        "icon": "$(keyboard)"
+      },
       {
         "command": "orca.openSidebar",
         "title": "Orca: 在辅助侧边栏打开",
@@ -236,7 +246,7 @@
           ],
           "default": "newTab",
           "scope": "window",
-          "description": "仅设置辅助侧边栏中项目与会话列表的打开位置，适用于完整工作区侧栏和独立项目列表。编辑区的列表在编辑区工作区内跳转；已在独立标签页打开的会话会定位到原标签，保留栏位和草稿。"
+          "markdownDescription": "仅设置辅助侧边栏中项目与会话列表的打开位置，适用于完整工作区侧栏和独立项目列表。编辑区的列表在编辑区工作区内跳转；已在独立标签页打开的会话会定位到原标签，保留栏位和草稿。\n\n[配置小铃铛快捷键](command:orca.configureProjectSessionsShortcut)：在 VS Code 的键盘快捷方式中设置“切换项目／会话视图”，默认不绑定按键。优先切换最近操作且可见的项目与会话列表，保留状态筛选；列表关闭时重新打开。"
         },
         "orca.workbenchEditorPlacement": {
           "type": "string",
@@ -317,6 +327,11 @@
     "menus": {
       "editor/title": [
         {
+          "command": "orca.configureProjectSessionsShortcut",
+          "when": "activeWebviewPanelId == 'orca.projectNavigatorEditor'",
+          "group": "settings"
+        },
+        {
           "command": "orca.refreshProjectsEditor",
           "when": "activeWebviewPanelId == 'orca.projectNavigatorEditor'",
           "group": "navigation@1"
@@ -327,6 +342,11 @@
         }
       ],
       "view/title": [
+        {
+          "command": "orca.configureProjectSessionsShortcut",
+          "when": "view == orca.projectNavigator",
+          "group": "settings"
+        },
         {
           "command": "orca.openWorkbench",
           "when": "view == orca.launcher",

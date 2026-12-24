@@ -28,6 +28,7 @@ function createWorkbenchViews(vscode, context, callbacks) {
     const generation = ++record.generation
     record.channel = undefined
     record.ready = false
+    record.projectSessionCommandsReady = false
     record.phase = 'disconnected'
     if (record.location === location) {
       callbacks.onRuntimeStatus(record.phase)
@@ -128,6 +129,17 @@ function createWorkbenchViews(vscode, context, callbacks) {
             break
           case 'orca.saveNavigation':
             await navigation.save(nextLocation, message.value)
+            break
+          case 'orca.projectNavigatorFocus':
+            if (projectLocation(nextLocation)) {
+              callbacks.onProjectNavigatorFocus(record)
+            }
+            break
+          case 'orca.projectNavigatorReady':
+            if (projectLocation(nextLocation)) {
+              record.projectSessionCommandsReady = true
+              await callbacks.onProjectNavigatorReady(record)
+            }
             break
           case 'orca.editorPresentation':
             if (nextLocation === 'editor') {
