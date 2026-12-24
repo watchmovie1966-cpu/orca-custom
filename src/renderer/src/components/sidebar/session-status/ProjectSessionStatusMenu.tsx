@@ -1,4 +1,4 @@
-import { Bell } from 'lucide-react'
+import { Bell, ListFilter } from 'lucide-react'
 import { useId, type Ref } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -39,55 +39,69 @@ export function ProjectSessionStatusMenu({
   }
   const title = t('vscode.projectSessions.statusFilter', 'Session status filter')
   const projects = t('vscode.projectSessions.showProjects', 'Show projects and workspaces')
-  const label = `${title}: ${active ? labels[status.filter] : projects}`
+  const label = `${title}: ${labels[status.filter]}`
+  const bellLabel = active ? projects : t('dashboard.sidebar.openActivity', 'View activity')
   return (
-    <DropdownMenu>
+    <>
+      {active ? (
+        <DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost-muted" size="icon-xs" aria-label={label}>
+                  <ListFilter className="size-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              {label}
+            </TooltipContent>
+          </Tooltip>
+          <DropdownMenuContent align="end" side="bottom" className="w-52">
+            <DropdownMenuLabel>{title}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={status.filter}
+              onValueChange={(value) => {
+                const filter = ACTIVITY_THREAD_STATUS_FILTERS.find((filter) => filter === value)
+                if (filter) {
+                  status.setFilter(filter)
+                }
+              }}
+            >
+              {ACTIVITY_THREAD_STATUS_FILTERS.map((filter) => (
+                <DropdownMenuRadioItem key={filter} value={filter}>
+                  {labels[filter]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => status.setEnabled(false)}>
+              {projects}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
       <Tooltip>
         <TooltipTrigger asChild>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="muted-field-icon"
-              size="icon-xs"
-              className="relative"
-              aria-label={label}
-              aria-pressed={active}
-              aria-describedby={badgeId}
-            >
-              <Bell className="size-3.5" />
-              <span
-                id={badgeId}
-                ref={badgeTarget}
-                className="pointer-events-none absolute inset-0"
-              />
-            </Button>
-          </DropdownMenuTrigger>
+          <Button
+            type="button"
+            variant="muted-field-icon"
+            size="icon-xs"
+            className="relative"
+            aria-label={bellLabel}
+            aria-pressed={active}
+            aria-describedby={badgeId}
+            onClick={() => status.setEnabled(!active)}
+          >
+            <Bell className="size-3.5" />
+            <span id={badgeId} ref={badgeTarget} className="pointer-events-none absolute inset-0" />
+          </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
-          {label}
+          {bellLabel}
           <span ref={badgeTooltipTarget} className="block empty:hidden" />
         </TooltipContent>
       </Tooltip>
-      <DropdownMenuContent align="end" side="bottom" className="w-52">
-        <DropdownMenuLabel>{title}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={active ? status.filter : ''}
-          onValueChange={(value) => {
-            const filter = ACTIVITY_THREAD_STATUS_FILTERS.find((filter) => filter === value)
-            if (filter) {
-              status.setFilter(filter)
-            }
-          }}
-        >
-          {ACTIVITY_THREAD_STATUS_FILTERS.map((filter) => (
-            <DropdownMenuRadioItem key={filter} value={filter}>
-              {labels[filter]}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => status.setEnabled(false)}>{projects}</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    </>
   )
 }
