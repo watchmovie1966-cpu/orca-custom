@@ -364,10 +364,7 @@ async function activate(context) {
     'orca.refreshProjects': () => refreshWorkbench('projects'),
     'orca.refreshProjectsEditor': () => refreshWorkbench('projectsEditor'),
     'orca.settings': () =>
-      vscode.commands.executeCommand(
-        'workbench.action.openSettings',
-        '@ext:orca-local.orca-workbench'
-      ),
+      vscode.commands.executeCommand('workbench.action.openSettings', '@ext:aiself.orca-workbench'),
     'orca.diagnostics': () => diagnostics()
   }
   for (const [name, handler] of Object.entries(handlers)) {

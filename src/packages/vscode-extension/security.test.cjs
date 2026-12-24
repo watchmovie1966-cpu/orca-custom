@@ -73,7 +73,7 @@ test('Explorer URI paths survive Chinese, spaces, fragments, percent and ampersa
       : '/tmp/项目 空格/a & # %20 +.txt'
   const uri = {
     scheme: 'vscode',
-    authority: 'orca-local.orca-workbench',
+    authority: 'aiself.orca-workbench',
     path: '/open',
     query: `path64=${Buffer.from(path).toString('base64url')}`,
     fragment: ''

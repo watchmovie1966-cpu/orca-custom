@@ -97,7 +97,7 @@ function assertLocalOwner(ownerHostId, environmentId) {
 function parseOpenResourceUri(uri, scheme) {
   if (
     uri.scheme !== scheme ||
-    uri.authority !== 'orca-local.orca-workbench' ||
+    uri.authority !== 'aiself.orca-workbench' ||
     uri.path !== '/open' ||
     uri.fragment
   ) {

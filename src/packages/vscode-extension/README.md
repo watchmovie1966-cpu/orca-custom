@@ -7,13 +7,15 @@
 ## 安装与使用
 
 1. 使用 VS Code **1.151.0 或更新版本**，先启动本机 Orca。
-2. 在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择 `orca-workbench-0.8.10.vsix`。
+2. 从 [Open VSX](https://open-vsx.org/extension/aiself/orca-workbench) 安装 **Orca Workbench**（发布者 `aiself`，扩展 ID `aiself.orca-workbench`），或在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择相应的 `0.8.10` 安装包。
 3. 打开一个可信的本地目录，运行命令 **Orca: 连接本机后端**。
 4. 左侧活动栏的 **Orca** 图标保留原有快捷入口；点击 **打开 Orca 工作区**，仍在中间编辑区打开完整工作区。底部聊天图标及 **Orca: 打开工作区** 也保持此行为。
 5. 辅助侧边栏新增独立的 **Orca** 图标，点击后直接在辅助侧边栏中显示界面，不替换中间编辑器。也可运行 **Orca: 在辅助侧边栏打开**。未配对时在此视图内连接，连接完成后仍留在辅助侧边栏。
 6. 在 Webview 内使用 Orca 原有的项目栏选择工作区、操作终端和聊天；文件和 Git 视图也保留在 Orca 中。
 
 左侧快捷入口保留打开本机文件/文件夹、连接本机后端、配对和插件设置。辅助侧边栏的标题栏提供 **在编辑区打开** 和重新加载按钮。编辑区及独立会话标签、底部入口仍只显示图标。
+
+Open VSX 版本使用 `aiself.orca-workbench`，与早期本地版本 `orca-local.orca-workbench` 是不同的扩展。切换时先禁用旧扩展，避免命令和视图重复注册，再在新扩展中连接本机后端。配对和视图恢复记录由 VS Code 按扩展分别保存，不会自动从旧扩展迁移；后端已有项目和聊天仍由原 Orca 后端保存。原 Windows 右键菜单需要在新扩展中重新安装，以更新跳转目标。
 
 辅助侧边栏和编辑区使用独立的 Webview 通道，可同时保留。切换辅助侧边栏中的其他视图或折叠辅助侧边栏会保留页面上下文，不关闭后端会话。视图位置遵循 VS Code 布局，辅助侧边栏通常位于右侧；可拖动边缘调整宽度。
 
@@ -126,7 +128,7 @@ node --test src/packages/vscode-extension/security.test.cjs src/packages/vscode-
 然后在扩展目录使用 `@vscode/vsce` 打包：
 
 ```powershell
-vsce package --no-dependencies --allow-missing-repository --out ../../../dist/orca-workbench-0.8.6.vsix
+vsce package --no-dependencies --allow-missing-repository --out ../../../dist/aiself.orca-workbench-0.8.10.vsix
 ```
 
 Windows 构建使用系统 .NET Framework C# 编译器生成资源管理器启动器和剪贴板/通知辅助服务；通知构建还需要 Windows 10/11 SDK 和 .NET Framework 4.7.2 或更新版本的引用程序集。宿主 PDF/Git 服务通过 Rolldown 打包。Windows 原生能力仅在 Windows 构建中提供，使用者无需安装 SDK。

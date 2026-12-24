@@ -27,7 +27,7 @@ test('notification links resolve only their persisted session and paired environ
     await assert.rejects(reloaded.read('../outside', 'paired-one'))
     const uri = {
       scheme: 'vscode',
-      authority: 'orca-local.orca-workbench',
+      authority: 'aiself.orca-workbench',
       path: '/notification',
       query: `token=${token}`,
       fragment: ''

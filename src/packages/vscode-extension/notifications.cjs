@@ -40,7 +40,7 @@ function createNotifications(vscode, context, getPairing, companion, reveal) {
           const token = await targets.save(pairing.environmentId, notification.target)
           const uri = vscode.Uri.from({
             scheme: vscode.env.uriScheme,
-            authority: 'orca-local.orca-workbench',
+            authority: 'aiself.orca-workbench',
             path: '/notification',
             query: `token=${token}`
           })

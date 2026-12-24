@@ -43,7 +43,7 @@ function parseNotificationUri(uri, scheme) {
   const windows = params.getAll('windowId')
   if (
     uri.scheme !== scheme ||
-    uri.authority !== 'orca-local.orca-workbench' ||
+    uri.authority !== 'aiself.orca-workbench' ||
     uri.path !== '/notification' ||
     uri.fragment ||
     params.getAll('token').length !== 1 ||

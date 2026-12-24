@@ -12,7 +12,7 @@
     "url": "https://github.com/watchmovie1966-cpu/orca-custom.git",
     "directory": "src/packages/vscode-extension"
   },
-  "publisher": "orca-local",
+  "publisher": "aiself",
   "main": "./extension.cjs",
   "scripts": {
     "vscode:prepublish": "node scripts/validate-build.mjs",

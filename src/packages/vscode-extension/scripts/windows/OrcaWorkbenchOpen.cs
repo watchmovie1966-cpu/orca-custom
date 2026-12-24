@@ -20,7 +20,7 @@ internal static class OrcaWorkbenchOpen
             target = Path.GetFullPath(target.Substring(0, target.Length - 1));
             if (!File.Exists(target) && !Directory.Exists(target)) return 3;
             string encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(target)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-            string uri = args[3] + "://orca-local.orca-workbench/open?path64=" + encoded;
+            string uri = args[3] + "://aiself.orca-workbench/open?path64=" + encoded;
             if (args.Length == 7)
             {
                 if (args[6] != "--print-uri") return 2;
