@@ -69,6 +69,29 @@ function createNavigationRouter(vscode, getPairing, workbench, sessionEditors, o
     openNotification(target) {
       return router.openTarget(target, navigationSetting(vscode, 'notificationOpenLocation').value)
     },
+    async openProjectTerminal(value, webview) {
+      const pairing = getPairing()
+      if (!pairing || value?.environmentId !== pairing.environmentId) {
+        throw new Error('终端不属于当前 Orca 连接。')
+      }
+      const target = parseNotificationTarget(value)
+      if (!target || target.surface !== 'terminal') {
+        throw new Error('终端会话目标无效。')
+      }
+      const source = ['projects', 'projectsEditor'].find(
+        (location) => workbench.get(location)?.view.webview === webview
+      )
+      if (!source) {
+        throw new Error('无法识别项目列表所属的界面。')
+      }
+      const location =
+        source === 'projects' &&
+        navigationSetting(vscode, 'projectSessionOpenLocation').value === 'sidebar'
+          ? 'sidebar'
+          : 'editor'
+      await router.openTarget(target, location)
+      return { ok: true, location }
+    },
     async openProjectSession(value, webview) {
       if (!getPairing()) {
         throw new Error('请先连接 Orca。')

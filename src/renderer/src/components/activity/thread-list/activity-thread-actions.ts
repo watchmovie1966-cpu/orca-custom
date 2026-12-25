@@ -9,6 +9,7 @@ import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structure
 import { activateAiVaultStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
 import { cancelPendingChatOpen } from '@/lib/agent-session/open/chat-open-intent'
 import { cancelPendingBotThreadOpen } from '@/lib/agent-session/open/bot-thread-open-lifecycle'
+import { openVSCodeProjectTerminal } from '@/web/vscode/open-project-terminal'
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import { jumpToWorktreeFromSidebar } from '@/lib/workspace/activation/worktree-jump-navigation'
 import { useAppStore } from '@/store/index'
@@ -107,6 +108,18 @@ export function createActivityThreadActions({
       getSettingsFocusedExecutionHostId(useAppStore.getState().settings)
     )
     const chatSessionId = chatPaneKeySessionId(thread.paneKey)
+    const pane = parsePaneKey(thread.paneKey)
+    if (
+      !chatSessionId &&
+      openVSCodeProjectTerminal(
+        thread.worktree.id,
+        thread.tab.id,
+        pane?.tabId === thread.tab.id ? pane.leafId : null,
+        executionHostId
+      )
+    ) {
+      return
+    }
     // Activate before probing residency: cold SSH tabs are revived/seeded here; probing first made remote row clicks no-ops (#16731).
     if (
       !isFloatingTerminal &&

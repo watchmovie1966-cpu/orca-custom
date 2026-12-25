@@ -15,6 +15,7 @@ import { getPtyExecutionHost } from '../../../../../../shared/terminal/pty/lifec
 import { dismissStaleAgentRowByKey } from '../../../terminal-pane/agent-status/stale-agent-row'
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
 import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
+import { openVSCodeProjectTerminal } from '@/web/vscode/open-project-terminal'
 
 export function useWorktreeAgentActivation(worktreeId: string, executionHostId?: ExecutionHostId) {
   return useCallback(
@@ -92,6 +93,9 @@ export function activateWorktreeAgentPane(
     terminalHost &&
     !isExecutionHostForWorktree(state, worktreeId, executionHostId, terminalHost)
   ) {
+    return
+  }
+  if (openVSCodeProjectTerminal(worktreeId, tabId, parsed.leafId, executionHostId)) {
     return
   }
   // Use shared activation for cross-repo reveal and navigation history.

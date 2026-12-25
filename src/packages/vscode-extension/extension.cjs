@@ -131,6 +131,9 @@ async function activate(context) {
     let value
     try {
       switch (message.method) {
+        case 'openProjectTerminal':
+          value = await navigation.openProjectTerminal(message.value, webview)
+          break
         case 'openProjectSession':
           value = await navigation.openProjectSession(message.value, webview)
           break
