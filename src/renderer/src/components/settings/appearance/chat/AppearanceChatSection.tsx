@@ -29,6 +29,7 @@ import {
   chatTerminalControlledHint,
   chatTerminalControlledTooltip,
   getChatAppearanceEntriesByKey,
+  getChatReplyTimeOptions,
   getChatWidthOptions
 } from './chat-appearance-search'
 import { writeNativeChatAppearance } from '../../../native-chat/appearance/native-chat-appearance-write'
@@ -145,6 +146,24 @@ export function AppearanceChatSection({
               onChange={(width) => update({ width })}
               options={getChatWidthOptions(t)}
               ariaLabel={entries.width.title}
+            />
+          }
+        />
+      </SearchableSetting>
+      <SearchableSetting
+        id={entries.latestReplyTime.targetSectionId}
+        {...entries.latestReplyTime}
+        forceVisible={forceVisiblePrimary}
+      >
+        <SettingsRow
+          label={entries.latestReplyTime.title}
+          description={entries.latestReplyTime.description}
+          control={
+            <SettingsSegmentedControl
+              value={appearance.latestReplyTime}
+              onChange={(latestReplyTime) => update({ latestReplyTime })}
+              options={getChatReplyTimeOptions(t)}
+              ariaLabel={entries.latestReplyTime.title}
             />
           }
         />

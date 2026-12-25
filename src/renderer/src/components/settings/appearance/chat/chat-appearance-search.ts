@@ -133,6 +133,18 @@ const getChatAppearanceCatalog = createLocalizedCatalog(
           'Restore the defaults above.'
         ),
         keywords: translateSearchKeyword('settings.appearance.chat.resetKeyword', 'reset')
+      },
+      latestReplyTime: {
+        targetSectionId: 'chat-latest-reply-time',
+        title: translate('settings.appearance.chat.latestReplyTime', 'Latest reply time'),
+        description: translate(
+          'settings.appearance.chat.latestReplyTimeDescription',
+          'The time below the latest assistant reply. Older messages keep their existing display.'
+        ),
+        keywords: [
+          ...translateSearchKeyword('settings.appearance.chat.title', 'Chat UI'),
+          ...getChatReplyTimeOptions().map((option) => option.label)
+        ]
       }
     }) satisfies Record<string, SettingsSearchEntry>
 )
@@ -174,5 +186,13 @@ export function getChatWidthOptions(t: Translate = translate) {
     },
     { value: 'wide', label: t('settings.appearance.chat.wide', 'Wide') },
     { value: 'full', label: t('settings.appearance.chat.full', 'Full') }
+  ] as const
+}
+
+export function getChatReplyTimeOptions(t: Translate = translate) {
+  return [
+    { value: 'always', label: t('settings.appearance.chat.replyTimeAlways', 'Always show') },
+    { value: 'hover', label: t('settings.appearance.chat.replyTimeHover', 'Show on hover') },
+    { value: 'hidden', label: t('settings.appearance.chat.replyTimeHidden', 'Hide') }
   ] as const
 }

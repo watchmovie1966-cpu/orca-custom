@@ -22,6 +22,8 @@ import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAt
 import { NativeChatForkAction } from '../actions/NativeChatForkAction'
 import type { useNativeChatWorkRun } from '../../tools/runs/use-native-chat-work-run'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStoreKeyWhen } from '@/store/use-app-store-keys'
+import { resolveNativeChatAppearanceSettings } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { NativeChatGalleryMessageContext } from '../../media/images/gallery/native-chat-image-gallery-context'
 
 function messageIsStreaming(
@@ -61,6 +63,13 @@ export function NativeChatAssistantMessageRow({
     runtimeContext,
     fork
   } = props
+  const latestReplyTime = useAppStoreKeyWhen(
+    latestResponse,
+    'settings',
+    (settings) =>
+      resolveNativeChatAppearanceSettings(settings?.nativeChatAppearance).latestReplyTime,
+    'always' as const
+  )
   const { prose, hasImages } = content
   const toolRun = toolRunProps(props, content, run)
   const isSystem = message.role === 'system'
@@ -137,6 +146,7 @@ export function NativeChatAssistantMessageRow({
           markdown={words}
           messageId={message.role === 'assistant' ? message.id : undefined}
           timestamp={message.timestamp}
+          timestampVisibility={latestReplyTime}
           onScrollToTop={scrollToTop}
           action={fork ? <NativeChatForkAction itemId={message.id} fork={fork} /> : null}
           className={cn(

@@ -1,5 +1,7 @@
 import type { NativeChatProviderChoices } from './native-chat-providers'
 
+export type NativeChatReplyTimeVisibility = 'always' | 'hover' | 'hidden'
+
 export type NativeChatAppearanceSettings = {
   /** Absent: the system UI font while the IDE font is the default, else the IDE font. */
   fontFamily?: string
@@ -15,6 +17,8 @@ export type NativeChatAppearanceSettings = {
   contrast?: number
   /** Follow the terminal interface font and theme; absent = false. */
   matchTerminalInterface?: boolean
+  /** The latest assistant reply's footer time; older replies keep their existing reveal. */
+  latestReplyTime?: NativeChatReplyTimeVisibility
 }
 
 export type AgentDefaultSurface = 'chat' | 'terminal'
@@ -98,7 +102,8 @@ const APPEARANCE_SETTING_KEYS = new Set([
   'lineHeight',
   'width',
   'contrast',
-  'matchTerminalInterface'
+  'matchTerminalInterface',
+  'latestReplyTime'
 ])
 
 export function clampNativeChatFontSize(value: number): number {
@@ -148,6 +153,11 @@ export function normalizeNativeChatAppearanceSettings(
     'matchTerminalInterface' in value && value.matchTerminalInterface === true
   const width =
     'width' in value && (value.width === 'wide' || value.width === 'full') ? value.width : undefined
+  const latestReplyTime =
+    'latestReplyTime' in value &&
+    (value.latestReplyTime === 'hover' || value.latestReplyTime === 'hidden')
+      ? value.latestReplyTime
+      : undefined
   const normalized: NativeChatAppearanceSettings = {
     ...Object.fromEntries(
       Object.entries(value).filter(([key]) => !APPEARANCE_SETTING_KEYS.has(key))
@@ -158,7 +168,8 @@ export function normalizeNativeChatAppearanceSettings(
     ...(lineHeight !== DEFAULT_NATIVE_CHAT_LINE_HEIGHT ? { lineHeight } : {}),
     ...(width ? { width } : {}),
     ...(contrast !== DEFAULT_NATIVE_CHAT_CONTRAST ? { contrast } : {}),
-    ...(matchTerminalInterface ? { matchTerminalInterface } : {})
+    ...(matchTerminalInterface ? { matchTerminalInterface } : {}),
+    ...(latestReplyTime ? { latestReplyTime } : {})
   }
   return Object.keys(normalized).length ? normalized : undefined
 }
@@ -174,7 +185,8 @@ export function resolveNativeChatAppearanceSettings(
     lineHeight: normalized?.lineHeight ?? DEFAULT_NATIVE_CHAT_LINE_HEIGHT,
     width: normalized?.width ?? 'comfortable',
     contrast: normalized?.contrast ?? DEFAULT_NATIVE_CHAT_CONTRAST,
-    matchTerminalInterface: normalized?.matchTerminalInterface ?? false
+    matchTerminalInterface: normalized?.matchTerminalInterface ?? false,
+    latestReplyTime: normalized?.latestReplyTime ?? 'always'
   }
 }
 

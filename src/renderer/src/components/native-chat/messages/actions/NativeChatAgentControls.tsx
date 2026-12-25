@@ -8,6 +8,7 @@ import { NativeChatReplyAction } from './NativeChatReplyAction'
 import { NativeChatReplyBotContext } from '../../composer/reply/native-chat-reply-context'
 import { NativeChatMessageTimestamp } from '../rows/NativeChatMessageTimestamp'
 import { withoutNativeChatVisualDirectiveLines } from '../../../../../../shared/native-chat/visuals/native-chat-visual-directive'
+import type { NativeChatReplyTimeVisibility } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 
 // Row actions sit a step paler than faint text (about 3:1), so they read as chrome under the reply.
 const ROW_ACTION_TONE = 'text-chat-hint'
@@ -16,6 +17,7 @@ export function NativeChatAgentControls({
   markdown,
   messageId,
   timestamp,
+  timestampVisibility = 'always',
   onScrollToTop,
   action,
   className
@@ -24,6 +26,7 @@ export function NativeChatAgentControls({
   /** Offers Reply when set; image-only responses have nothing to quote. */
   messageId?: string
   timestamp: number | null
+  timestampVisibility?: NativeChatReplyTimeVisibility
   onScrollToTop: () => void
   /** A row action of its own, drawn beside Copy (Fork). */
   action?: React.ReactNode
@@ -77,7 +80,16 @@ export function NativeChatAgentControls({
           {scrollToTopLabel}
         </TooltipContent>
       </Tooltip>
-      <NativeChatMessageTimestamp timestamp={timestamp} />
+      {timestampVisibility !== 'hidden' ? (
+        <NativeChatMessageTimestamp
+          timestamp={timestamp}
+          className={
+            timestampVisibility === 'hover'
+              ? 'transition-opacity can-hover:pointer-events-none can-hover:opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 [.group:has(:focus-visible)_&]:pointer-events-auto [.group:has(:focus-visible)_&]:opacity-100'
+              : undefined
+          }
+        />
+      ) : null}
     </div>
   )
 }

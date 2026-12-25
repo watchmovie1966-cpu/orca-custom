@@ -25,6 +25,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
 import {
   chatTerminalControlledHint,
+  getChatReplyTimeOptions,
   getChatWidthOptions
 } from '../../settings/appearance/chat/chat-appearance-search'
 import { withWindowNativeChatFontSize } from './native-chat-appearance-style'
@@ -50,7 +51,7 @@ function NativeChatSettingsMenuItems(): React.JSX.Element {
     nativeChatAppearance,
     windowNativeChatFontSize
   )
-  const { width } = resolveNativeChatAppearanceSettings(effectiveAppearance)
+  const { width, latestReplyTime } = resolveNativeChatAppearanceSettings(effectiveAppearance)
   const { fontSize, matching } = resolveNativeChatFontSizes({
     nativeChatAppearance: effectiveAppearance,
     terminalFontSize
@@ -111,6 +112,26 @@ function NativeChatSettingsMenuItems(): React.JSX.Element {
             value={option.value}
             onSelect={() => {
               void writeNativeChatAppearance((current) => ({ ...current, width: option.value }))
+            }}
+          >
+            {option.label}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel>
+        {t('settings.appearance.chat.latestReplyTime', 'Latest reply time')}
+      </DropdownMenuLabel>
+      <DropdownMenuRadioGroup value={latestReplyTime}>
+        {getChatReplyTimeOptions(t).map((option) => (
+          <DropdownMenuRadioItem
+            key={option.value}
+            value={option.value}
+            onSelect={() => {
+              void writeNativeChatAppearance((current) => ({
+                ...current,
+                latestReplyTime: option.value
+              }))
             }}
           >
             {option.label}
