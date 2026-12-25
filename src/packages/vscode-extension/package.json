@@ -1,7 +1,7 @@
 {
   "name": "orca-workbench",
   "displayName": "Orca Workbench",
-  "version": "0.8.17",
+  "version": "0.8.18",
   "description": "在 Webview 中使用完整 Orca 工作区，支持本机文件、资源管理器右键打开与本机后端。",
   "categories": [
     "Other"
@@ -500,14 +500,12 @@
       {
         "command": "orca.previousProjectSession",
         "key": "ctrl+shift+9",
-        "mac": "cmd+shift+9",
-        "when": "orca.connected"
+        "mac": "cmd+shift+9"
       },
       {
         "command": "orca.nextProjectSession",
         "key": "ctrl+shift+0",
-        "mac": "cmd+shift+0",
-        "when": "orca.connected"
+        "mac": "cmd+shift+0"
       }
     ]
   },
