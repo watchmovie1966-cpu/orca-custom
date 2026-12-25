@@ -32,22 +32,30 @@ export function useActivityThreadNavigation({
 } {
   const activeModal = useAppStoreKey('activeModal')
   const cursor = useRef(selectedPaneKey)
-  const [navigationSelection, setNavigationSelection] = useState(selectedPaneKey)
+  const [navigationSelection, setNavigationSelection] = useState({
+    sourcePaneKey: selectedPaneKey,
+    paneKey: selectedPaneKey
+  })
+  if (navigationSelection.sourcePaneKey !== selectedPaneKey) {
+    setNavigationSelection({
+      sourcePaneKey: selectedPaneKey,
+      paneKey: selectedPaneKey ?? navigationSelection.paneKey
+    })
+  }
   useEffect(() => {
     if (selectedPaneKey !== null) {
       cursor.current = selectedPaneKey
-      setNavigationSelection(selectedPaneKey)
     }
   }, [selectedPaneKey])
   const selectThread = useCallback(
     (thread: AgentPaneThread): void => {
       if (enabled) {
         cursor.current = thread.paneKey
-        setNavigationSelection(thread.paneKey)
+        setNavigationSelection({ sourcePaneKey: selectedPaneKey, paneKey: thread.paneKey })
       }
       onSelectThread(thread)
     },
-    [enabled, onSelectThread]
+    [enabled, onSelectThread, selectedPaneKey]
   )
   useEffect(() => {
     if (!enabled) {
@@ -81,5 +89,5 @@ export function useActivityThreadNavigation({
       }
     }
   }, [enabled, virtualItems, selectThread, activeModal])
-  return { selectedPaneKey: enabled ? navigationSelection : selectedPaneKey, selectThread }
+  return { selectedPaneKey: enabled ? navigationSelection.paneKey : selectedPaneKey, selectThread }
 }
