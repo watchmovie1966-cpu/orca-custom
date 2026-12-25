@@ -1,7 +1,7 @@
 {
   "name": "orca-workbench",
   "displayName": "Orca Workbench",
-  "version": "0.8.15",
+  "version": "0.8.17",
   "description": "在 Webview 中使用完整 Orca 工作区，支持本机文件、资源管理器右键打开与本机后端。",
   "categories": [
     "Other"
@@ -71,6 +71,19 @@
         "command": "orca.toggleProjectSessions",
         "title": "Orca: 切换项目／会话视图（小铃铛）",
         "icon": "$(bell)"
+      },
+      {
+        "command": "orca.previousProjectSession",
+        "title": "Orca: 切换到上一个会话"
+      },
+      {
+        "command": "orca.nextProjectSession",
+        "title": "Orca: 切换到下一个会话"
+      },
+      {
+        "command": "orca.configureSessionNavigationShortcuts",
+        "title": "Orca: 配置会话上下切换快捷键",
+        "icon": "$(keyboard)"
       },
       {
         "command": "orca.configureProjectSessionsShortcut",
@@ -482,7 +495,21 @@
           "group": "navigation@50"
         }
       ]
-    }
+    },
+    "keybindings": [
+      {
+        "command": "orca.previousProjectSession",
+        "key": "ctrl+shift+9",
+        "mac": "cmd+shift+9",
+        "when": "orca.connected"
+      },
+      {
+        "command": "orca.nextProjectSession",
+        "key": "ctrl+shift+0",
+        "mac": "cmd+shift+0",
+        "when": "orca.connected"
+      }
+    ]
   },
   "activationEvents": [
     "onStartupFinished",

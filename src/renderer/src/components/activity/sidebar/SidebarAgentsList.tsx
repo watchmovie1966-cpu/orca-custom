@@ -234,6 +234,7 @@ function SidebarAgentsListBody({
         showFilterControls={false}
         showOptionsMenu={false}
         showInlineActions={false}
+        enableSessionNavigation
         scrollTopRef={scrollTopRef}
       />
       {optionsTarget

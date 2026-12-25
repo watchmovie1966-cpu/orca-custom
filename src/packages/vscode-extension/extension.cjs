@@ -332,6 +332,10 @@ async function activate(context) {
     'orca.openProjects': () => openWorkbench(undefined, 'projects'),
     'orca.openProjectsEditor': () => openWorkbench(undefined, 'projectsEditor'),
     'orca.toggleProjectSessions': () => projectSessions.toggle(),
+    'orca.previousProjectSession': () => projectSessions.previous(),
+    'orca.nextProjectSession': () => projectSessions.next(),
+    'orca.configureSessionNavigationShortcuts': () =>
+      vscode.commands.executeCommand('workbench.action.openGlobalKeybindings', 'Orca: 切换到'),
     'orca.configureProjectSessionsShortcut': () =>
       vscode.commands.executeCommand(
         'workbench.action.openGlobalKeybindings',

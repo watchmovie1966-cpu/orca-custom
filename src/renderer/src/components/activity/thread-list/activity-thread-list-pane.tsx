@@ -25,6 +25,7 @@ import {
 } from './activity-thread-virtual-items'
 import { ActivityThreadCollapseContext } from './activity-thread-collapse-context'
 import { useActivityThreadSelection } from './use-activity-thread-selection'
+import { useActivityThreadNavigation } from './use-activity-thread-navigation'
 import type {
   ActivityGroupBy,
   ThreadReadFilter
@@ -75,6 +76,7 @@ export function ActivityThreadListPane({
   showFilterControls = true,
   showOptionsMenu = true,
   showInlineActions = true,
+  enableSessionNavigation = false,
   collapsedGroupKeys,
   onToggleGroupCollapse,
   scrollTopRef
@@ -113,6 +115,7 @@ export function ActivityThreadListPane({
   showFilterControls?: boolean
   showOptionsMenu?: boolean
   showInlineActions?: boolean
+  enableSessionNavigation?: boolean
   collapsedGroupKeys?: ReadonlySet<string>
   onToggleGroupCollapse?: (groupKey: string) => void
   /** Optional view-local scroll memory; updated without triggering React renders. */
@@ -175,18 +178,25 @@ export function ActivityThreadListPane({
     () => getActivityHeaderItemIndexes(virtualItems),
     [virtualItems]
   )
+  const navigation = useActivityThreadNavigation({
+    enabled: enableSessionNavigation,
+    virtualItems,
+    selectedPaneKey,
+    onSelectThread
+  })
   const { selectedKeys, handleSelectThread, getContextMenuTargets } = useActivityThreadSelection({
     virtualItems,
     scrollContainerRef,
-    onSelectThread
+    onSelectThread: navigation.selectThread
   })
   const canMarkThreadUnread = useCallback(
-    (thread: AgentPaneThread) => allowMarkUnreadWhenSelected || thread.paneKey !== selectedPaneKey,
-    [allowMarkUnreadWhenSelected, selectedPaneKey]
+    (thread: AgentPaneThread) =>
+      allowMarkUnreadWhenSelected || thread.paneKey !== navigation.selectedPaneKey,
+    [allowMarkUnreadWhenSelected, navigation.selectedPaneKey]
   )
   const selectedItemIndex = useMemo(
-    () => findActivityThreadItemIndex(virtualItems, selectedPaneKey),
-    [virtualItems, selectedPaneKey]
+    () => findActivityThreadItemIndex(virtualItems, navigation.selectedPaneKey),
+    [virtualItems, navigation.selectedPaneKey]
   )
 
   // Key getItemKey to virtualItems: per-render closures invalidate measurements; a fully stable closure misses same-count reorders.
@@ -366,7 +376,7 @@ export function ActivityThreadListPane({
                       item.type === 'header' && effectiveCollapsedGroupKeys.has(item.group.key)
                     }
                     onToggleGroup={handleToggleGroup}
-                    selectedPaneKey={selectedPaneKey}
+                    selectedPaneKey={navigation.selectedPaneKey}
                     multiSelectedKeys={selectedKeys}
                     onSelectThread={handleSelectThread}
                     onOpenThread={onSelectThread}
