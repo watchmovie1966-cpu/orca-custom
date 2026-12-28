@@ -8,6 +8,7 @@ const {
 const { createNotificationDelivery } = require('./notification-delivery.cjs')
 
 function createNotifications(vscode, context, getPairing, companion, reveal) {
+  const extensionAuthority = context.extension.id
   const deliver = createNotificationDelivery()
   const targets = createNotificationTargets(
     path.join(context.globalStorageUri.fsPath, 'notifications')
@@ -40,7 +41,7 @@ function createNotifications(vscode, context, getPairing, companion, reveal) {
           const token = await targets.save(pairing.environmentId, notification.target)
           const uri = vscode.Uri.from({
             scheme: vscode.env.uriScheme,
-            authority: 'aiself.orca-workbench',
+            authority: extensionAuthority,
             path: '/notification',
             query: `token=${token}`
           })
@@ -83,7 +84,7 @@ function createNotifications(vscode, context, getPairing, companion, reveal) {
         : { dismissed: 0 }
     },
     async handleUri(uri) {
-      const token = parseNotificationUri(uri, vscode.env.uriScheme)
+      const token = parseNotificationUri(uri, vscode.env.uriScheme, extensionAuthority)
       await reveal(await targets.read(token, getPairing()?.environmentId))
     }
   }

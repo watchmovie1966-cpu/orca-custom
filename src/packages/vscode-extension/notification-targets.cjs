@@ -37,13 +37,13 @@ function parseNotificationTarget(value) {
   }
 }
 
-function parseNotificationUri(uri, scheme) {
+function parseNotificationUri(uri, scheme, authority) {
   const params = new URLSearchParams(uri.query)
   const token = params.get('token')
   const windows = params.getAll('windowId')
   if (
     uri.scheme !== scheme ||
-    uri.authority !== 'aiself.orca-workbench' ||
+    uri.authority !== authority ||
     uri.path !== '/notification' ||
     uri.fragment ||
     params.getAll('token').length !== 1 ||

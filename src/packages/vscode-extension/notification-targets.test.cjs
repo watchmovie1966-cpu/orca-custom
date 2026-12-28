@@ -32,11 +32,24 @@ test('notification links resolve only their persisted session and paired environ
       query: `token=${token}`,
       fragment: ''
     }
-    assert.equal(parseNotificationUri(uri, 'vscode'), token)
-    assert.equal(
-      parseNotificationUri({ ...uri, query: `${uri.query}&windowId=7` }, 'vscode'),
-      token
-    )
+    for (const authority of ['aiself.orca-workbench', 'orca-local.orca-workbench']) {
+      const ownedUri = { ...uri, authority }
+      assert.equal(parseNotificationUri(ownedUri, 'vscode', authority), token)
+      assert.equal(
+        parseNotificationUri(
+          { ...ownedUri, query: `${uri.query}&windowId=7` },
+          'vscode',
+          authority
+        ),
+        token
+      )
+      const otherAuthority =
+        authority === 'aiself.orca-workbench'
+          ? 'orca-local.orca-workbench'
+          : 'aiself.orca-workbench'
+      assert.throws(() => parseNotificationUri(ownedUri, 'vscode', otherAuthority))
+      assert.throws(() => parseNotificationUri(ownedUri, 'vscode'))
+    }
     for (const change of [
       { scheme: 'orca' },
       { authority: 'another.extension' },
@@ -48,7 +61,7 @@ test('notification links resolve only their persisted session and paired environ
       { query: 'token=../outside' },
       { fragment: 'extra' }
     ]) {
-      assert.throws(() => parseNotificationUri({ ...uri, ...change }, 'vscode'))
+      assert.throws(() => parseNotificationUri({ ...uri, ...change }, 'vscode', uri.authority))
     }
     const filename = path.join(directory, token)
     const record = JSON.parse(await fs.readFile(filename, 'utf8'))
