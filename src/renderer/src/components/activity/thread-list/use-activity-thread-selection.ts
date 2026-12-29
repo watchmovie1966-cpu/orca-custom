@@ -3,6 +3,7 @@ import type React from 'react'
 import { useListMultiSelection } from '@/lib/list-interaction/use-list-multi-selection'
 import type { ActivityVirtualItemDescriptor } from './activity-thread-virtual-items'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
+import { useActivityThreadNavigation } from './use-activity-thread-navigation'
 
 const getThreadPaneKey = (thread: AgentPaneThread): string => thread.paneKey
 
@@ -12,12 +13,18 @@ export type ActivityThreadClickEvent = Pick<React.MouseEvent, 'metaKey' | 'ctrlK
 export function useActivityThreadSelection({
   virtualItems,
   scrollContainerRef,
+  enableSessionNavigation,
+  selectedPaneKey,
   onSelectThread
 }: {
   virtualItems: readonly ActivityVirtualItemDescriptor[]
   scrollContainerRef: React.RefObject<HTMLDivElement | null>
+  enableSessionNavigation: boolean
+  selectedPaneKey: string | null
   onSelectThread: (thread: AgentPaneThread) => void
 }): {
+  selectedPaneKey: string | null
+  selectThread: (thread: AgentPaneThread) => void
   selectedKeys: ReadonlySet<string>
   handleSelectThread: (thread: AgentPaneThread, event: ActivityThreadClickEvent) => void
   getContextMenuTargets: (thread: AgentPaneThread) => readonly AgentPaneThread[]
@@ -33,14 +40,28 @@ export function useActivityThreadSelection({
     getKey: getThreadPaneKey,
     getScope
   })
+  const { updateSelectionForGesture } = selection
+  const openThread = useCallback(
+    (thread: AgentPaneThread): void => {
+      updateSelectionForGesture({ metaKey: false, ctrlKey: false, shiftKey: false }, thread)
+      onSelectThread(thread)
+    },
+    [onSelectThread, updateSelectionForGesture]
+  )
+  const navigation = useActivityThreadNavigation({
+    enabled: enableSessionNavigation,
+    virtualItems,
+    selectedPaneKey,
+    onSelectThread: openThread
+  })
 
   // Keep handlers stable for memoized rows while refs track selection callbacks.
   const selectionRef = useRef(selection)
-  const onSelectThreadRef = useRef(onSelectThread)
+  const onSelectThreadRef = useRef(navigation.selectThread)
   useEffect(() => {
     selectionRef.current = selection
-    onSelectThreadRef.current = onSelectThread
-  }, [selection, onSelectThread])
+    onSelectThreadRef.current = navigation.selectThread
+  }, [selection, navigation.selectThread])
 
   const handleSelectThread = useCallback(
     (thread: AgentPaneThread, event: ActivityThreadClickEvent): void => {
@@ -48,7 +69,10 @@ export function useActivityThreadSelection({
       if (navigator.userAgent.includes('Mac') && event.ctrlKey && !event.metaKey) {
         return
       }
-      if (selectionRef.current.updateSelectionForGesture(event, thread)) {
+      if (
+        (event.metaKey || event.ctrlKey || event.shiftKey) &&
+        selectionRef.current.updateSelectionForGesture(event, thread)
+      ) {
         return
       }
       onSelectThreadRef.current(thread)
@@ -60,5 +84,11 @@ export function useActivityThreadSelection({
     []
   )
 
-  return { selectedKeys: selection.selectedKeys, handleSelectThread, getContextMenuTargets }
+  return {
+    selectedPaneKey: navigation.selectedPaneKey,
+    selectThread: navigation.selectThread,
+    selectedKeys: selection.selectedKeys,
+    handleSelectThread,
+    getContextMenuTargets
+  }
 }

@@ -1,17 +1,19 @@
-# Orca Workbench 0.8.19
+# Orca Workbench 0.8.20
 
 在 VS Code 侧边栏或编辑区的 Webview 中运行完整 Orca 工作区，连接现有的本机 Orca 1.4.312 后端。
 
-0.8.19 修复 Windows 通知点击使用旧公开扩展身份的问题。通知链接现在从当前运行的扩展身份生成，`orca-local.orca-workbench` 和 `aiself.orca-workbench` 会分别打开自己的会话处理器。
+0.8.20 修复快捷键切换后上一会话仍保持选中的问题；鼠标打开、菜单打开和快捷键切换共用选中状态，保留 Ctrl / Cmd 和 Shift 的多选操作。延续 0.8.19 的通知身份修复，通知会打开当前安装版本自己的会话处理器。
 
 界面直接复用网页版的入口、React 组件、主题、设置和运行时 API。项目与工作区、聊天、Agent、终端、文件、Git、工具侧栏和状态栏均由 Orca 自身界面提供，左右侧栏的互换、缩放与折叠沿用现有实现。功能可用范围仍取决于所连接后端及网页版已有支持。
 
 项目与会话列表支持按当前可见顺序切换会话：Windows / Linux 的上一个会话为 `Ctrl+Shift+9`（左圆括号），下一个会话为 `Ctrl+Shift+0`（右圆括号）；macOS 使用 `Cmd+Shift+9` / `Cmd+Shift+0`。快捷键在整个 VS Code 窗口内生效，包括普通文件编辑器、聊天输入框与终端；未连接时会先尝试打开本机 Orca 连接。按最近使用的项目与会话列表切换，遵循列表的筛选、分组和折叠状态，到达列表首尾时停留。可以在 VS Code 的“键盘快捷方式”中搜索 **Orca: 切换到**，或运行 **Orca: 配置会话上下切换快捷键** 后修改按键。
 
+Windows 的输入法可能占用 `Ctrl+Shift+0`。如果“切换到下一个会话”命令有效、但按键无效，请到系统的“高级键盘设置 → 输入语言热键”中解除同一组合键的输入法切换绑定，再使用 Orca 的快捷键。
+
 ## 安装与使用
 
 1. 使用 VS Code **1.151.0 或更新版本**，先启动本机 Orca。
-2. 从 [Open VSX](https://open-vsx.org/extension/aiself/orca-workbench) 安装 **Orca Workbench**（发布者 `aiself`，扩展 ID `aiself.orca-workbench`），或在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择相应的 `0.8.19` 安装包。
+2. 从 [Open VSX](https://open-vsx.org/extension/aiself/orca-workbench) 安装 **Orca Workbench**（发布者 `aiself`，扩展 ID `aiself.orca-workbench`），或在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择相应的 `0.8.20` 安装包。
 3. 打开一个可信的本地目录，运行命令 **Orca: 连接本机后端**。
 4. 左侧活动栏的 **Orca** 图标保留原有快捷入口；点击 **打开 Orca 工作区**，仍在中间编辑区打开完整工作区。底部聊天图标及 **Orca: 打开工作区** 也保持此行为。
 5. 辅助侧边栏新增独立的 **Orca** 图标，点击后直接在辅助侧边栏中显示界面，不替换中间编辑器。也可运行 **Orca: 在辅助侧边栏打开**。未配对时在此视图内连接，连接完成后仍留在辅助侧边栏。

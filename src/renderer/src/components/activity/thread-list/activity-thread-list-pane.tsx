@@ -25,7 +25,6 @@ import {
 } from './activity-thread-virtual-items'
 import { ActivityThreadCollapseContext } from './activity-thread-collapse-context'
 import { useActivityThreadSelection } from './use-activity-thread-selection'
-import { useActivityThreadNavigation } from './use-activity-thread-navigation'
 import type {
   ActivityGroupBy,
   ThreadReadFilter
@@ -178,25 +177,26 @@ export function ActivityThreadListPane({
     () => getActivityHeaderItemIndexes(virtualItems),
     [virtualItems]
   )
-  const navigation = useActivityThreadNavigation({
-    enabled: enableSessionNavigation,
+  const {
+    selectedPaneKey: currentPaneKey,
+    selectThread,
+    selectedKeys,
+    handleSelectThread,
+    getContextMenuTargets
+  } = useActivityThreadSelection({
     virtualItems,
+    scrollContainerRef,
+    enableSessionNavigation,
     selectedPaneKey,
     onSelectThread
   })
-  const { selectedKeys, handleSelectThread, getContextMenuTargets } = useActivityThreadSelection({
-    virtualItems,
-    scrollContainerRef,
-    onSelectThread: navigation.selectThread
-  })
   const canMarkThreadUnread = useCallback(
-    (thread: AgentPaneThread) =>
-      allowMarkUnreadWhenSelected || thread.paneKey !== navigation.selectedPaneKey,
-    [allowMarkUnreadWhenSelected, navigation.selectedPaneKey]
+    (thread: AgentPaneThread) => allowMarkUnreadWhenSelected || thread.paneKey !== currentPaneKey,
+    [allowMarkUnreadWhenSelected, currentPaneKey]
   )
   const selectedItemIndex = useMemo(
-    () => findActivityThreadItemIndex(virtualItems, navigation.selectedPaneKey),
-    [virtualItems, navigation.selectedPaneKey]
+    () => findActivityThreadItemIndex(virtualItems, currentPaneKey),
+    [virtualItems, currentPaneKey]
   )
 
   // Key getItemKey to virtualItems: per-render closures invalidate measurements; a fully stable closure misses same-count reorders.
@@ -376,10 +376,10 @@ export function ActivityThreadListPane({
                       item.type === 'header' && effectiveCollapsedGroupKeys.has(item.group.key)
                     }
                     onToggleGroup={handleToggleGroup}
-                    selectedPaneKey={navigation.selectedPaneKey}
+                    selectedPaneKey={currentPaneKey}
                     multiSelectedKeys={selectedKeys}
                     onSelectThread={handleSelectThread}
-                    onOpenThread={onSelectThread}
+                    onOpenThread={selectThread}
                     getContextMenuTargets={getContextMenuTargets}
                     onJumpToWorkspace={onJumpToWorkspace}
                     onMarkThreadRead={onMarkThreadRead}
