@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { ActivityVirtualItemDescriptor } from './activity-thread-virtual-items'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
+import { useProjectSessionStatus } from '../../sidebar/session-status/project-session-status-context'
 import {
-  findActivityThreadNavigationIndex,
+  continueActivityThreadNavigation,
   type ActivityThreadNavigationCursor,
   type ActivityThreadNavigationDirection
 } from './activity-thread-navigation'
@@ -11,83 +12,89 @@ import {
 type Direction = ActivityThreadNavigationDirection
 type Navigate = (direction: Direction) => void
 let navigateVisibleList: Navigate | null = null
-const pending: Direction[] = []
+let pendingDirection: Direction | null = null
 
 export function requestActivityThreadNavigation(direction: Direction): void {
   if (navigateVisibleList) {
     navigateVisibleList(direction)
   } else {
-    pending.push(direction)
+    pendingDirection = direction
   }
 }
 
 export function useActivityThreadNavigation({
   enabled,
+  scope,
   virtualItems,
   selectedPaneKey,
   onSelectThread
 }: {
   enabled: boolean
+  scope: string
   virtualItems: readonly ActivityVirtualItemDescriptor[]
   selectedPaneKey: string | null
   onSelectThread: (thread: AgentPaneThread) => void
 }): {
+  keyboardTarget: string | null
   selectedPaneKey: string | null
   selectThread: (thread: AgentPaneThread) => void
 } {
   const activeModal = useAppStoreKey('activeModal')
+  const projectSessionStatus = useProjectSessionStatus()
   const threads = useMemo(
     () => virtualItems.flatMap((item) => (item.type === 'thread' ? [item.thread] : [])),
     [virtualItems]
   )
   const paneKeys = useMemo(() => threads.map((thread) => thread.paneKey), [threads])
-  const cursor = useRef<ActivityThreadNavigationCursor>({
-    paneKey: selectedPaneKey,
-    previousKeys: []
-  })
-  const [navigationSelection, setNavigationSelection] = useState({
-    sourcePaneKey: selectedPaneKey,
-    paneKey: selectedPaneKey
-  })
-  if (navigationSelection.sourcePaneKey !== selectedPaneKey) {
-    setNavigationSelection({
-      sourcePaneKey: selectedPaneKey,
-      paneKey: selectedPaneKey ?? navigationSelection.paneKey
-    })
-  }
-  useEffect(() => {
-    if (selectedPaneKey !== null) {
-      if (cursor.current.paneKey !== selectedPaneKey) {
-        cursor.current = { paneKey: selectedPaneKey, previousKeys: [] }
-      }
-    }
-  }, [selectedPaneKey])
+  const navigationScope = JSON.stringify([scope, projectSessionStatus?.filter])
+  const cursor = useRef<ActivityThreadNavigationCursor | null>(null)
+  const cursorScope = useRef(navigationScope)
+  const [selection, setSelection] = useState<{ paneKey: string; keyboard: boolean } | null>(null)
   const selectThread = useCallback(
     (thread: AgentPaneThread): void => {
-      if (enabled) {
+      if (enabled && projectSessionStatus) {
         cursor.current = { paneKey: thread.paneKey, previousKeys: paneKeys }
-        setNavigationSelection({ sourcePaneKey: selectedPaneKey, paneKey: thread.paneKey })
+        cursorScope.current = navigationScope
+        setSelection({ paneKey: thread.paneKey, keyboard: false })
       }
       onSelectThread(thread)
     },
-    [enabled, onSelectThread, selectedPaneKey, paneKeys]
+    [enabled, projectSessionStatus, onSelectThread, navigationScope, paneKeys]
   )
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || !projectSessionStatus) {
       return
     }
     const navigate: Navigate = (direction) => {
-      if (activeModal !== 'none' || !threads.length) {
+      if (activeModal !== 'none') {
         return
       }
-      const index = findActivityThreadNavigationIndex(paneKeys, cursor.current, direction)
-      const thread = index === null ? undefined : threads[index]
-      if (thread && thread.paneKey !== cursor.current.paneKey) {
-        selectThread(thread)
+      // Project lists open chats in other webviews. Their own focused workspace can lag behind.
+      const current = cursor.current ?? { paneKey: selectedPaneKey, previousKeys: [] }
+      const anchor =
+        cursorScope.current === navigationScope
+          ? current
+          : { paneKey: current.paneKey, previousKeys: [] }
+      const next = continueActivityThreadNavigation(paneKeys, anchor, direction)
+      if (!next) {
+        if (projectSessionStatus.filter === 'active') {
+          pendingDirection = direction
+          projectSessionStatus.setFilter('all')
+        }
+        return
+      }
+      const thread = threads.find((item) => item.paneKey === next.paneKey)
+      if (thread) {
+        cursor.current = next
+        cursorScope.current = navigationScope
+        setSelection({ paneKey: thread.paneKey, keyboard: true })
+        onSelectThread(thread)
       }
     }
     navigateVisibleList = navigate
-    for (const direction of pending.splice(0)) {
+    if (pendingDirection !== null) {
+      const direction = pendingDirection
+      pendingDirection = null
       navigate(direction)
     }
     return () => {
@@ -95,6 +102,19 @@ export function useActivityThreadNavigation({
         navigateVisibleList = null
       }
     }
-  }, [enabled, threads, paneKeys, selectThread, activeModal])
-  return { selectedPaneKey: enabled ? navigationSelection.paneKey : selectedPaneKey, selectThread }
+  }, [
+    enabled,
+    threads,
+    paneKeys,
+    onSelectThread,
+    activeModal,
+    projectSessionStatus,
+    selectedPaneKey,
+    navigationScope
+  ])
+  return {
+    keyboardTarget: selection?.keyboard ? selection.paneKey : null,
+    selectedPaneKey: selection?.paneKey ?? selectedPaneKey,
+    selectThread
+  }
 }

@@ -1,3 +1,4 @@
+import { useActivityThreadScroll } from './use-activity-thread-scroll'
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   defaultRangeExtractor,
@@ -17,6 +18,7 @@ import {
 import { ActivityThreadVirtualRow } from './activity-thread-virtual-row'
 import { ActivityThreadListResizeHandle } from './activity-thread-list-resize-handle'
 import {
+  ACTIVITY_HEADER_ROW_ESTIMATE,
   buildActivityVirtualItems,
   estimateActivityVirtualItemSize,
   findActivityThreadItemIndex,
@@ -36,9 +38,6 @@ const observeActivityListRect: typeof observeElementRect = (instance, cb) =>
   observeElementRect(instance, (rect) => {
     cb(rect.height > 0 ? rect : ZERO_RECT_FALLBACK_VIEWPORT)
   })
-
-// Allow briefly undersized content to hydrate before restoring scroll; abandon stale offsets before later growth can yank the viewport.
-const DEFERRED_SCROLL_RESTORE_WINDOW_MS = 3000
 
 export function ActivityThreadListPane({
   threadListRef,
@@ -146,24 +145,6 @@ export function ActivityThreadListPane({
       }))
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
-  const hasRestoredScrollRef = useRef(false)
-  const handleScroll = useCallback(
-    (event: React.UIEvent<HTMLDivElement>) => {
-      if (!scrollTopRef) {
-        return
-      }
-      const scrollTop = event.currentTarget.scrollTop
-      // A clamp-to-0 fired before the deferred restore must not wipe the saved offset.
-      if (!hasRestoredScrollRef.current) {
-        if (scrollTop === 0) {
-          return
-        }
-        hasRestoredScrollRef.current = true
-      }
-      scrollTopRef.current = scrollTop
-    },
-    [scrollTopRef]
-  )
   const virtualItems = useMemo(
     () =>
       buildActivityVirtualItems({
@@ -178,6 +159,7 @@ export function ActivityThreadListPane({
     [virtualItems]
   )
   const {
+    keyboardTarget,
     selectedPaneKey: currentPaneKey,
     selectThread,
     selectedKeys,
@@ -187,6 +169,13 @@ export function ActivityThreadListPane({
     virtualItems,
     scrollContainerRef,
     enableSessionNavigation,
+    navigationScope: JSON.stringify([
+      query,
+      groupBy,
+      readFilter,
+      showChildAgents,
+      ...effectiveCollapsedGroupKeys
+    ]),
     selectedPaneKey,
     onSelectThread
   })
@@ -247,6 +236,8 @@ export function ActivityThreadListPane({
       },
       [groupBy, headerItemIndexes, selectedItemIndex]
     ),
+    scrollPaddingStart: groupBy === 'none' ? 0 : ACTIVITY_HEADER_ROW_ESTIMATE,
+    scrollPaddingEnd: 2,
     overscan: 8,
     observeElementRect: observeActivityListRect,
     useFlushSync: false
@@ -262,33 +253,13 @@ export function ActivityThreadListPane({
     virtualizer.measure()
   }, [virtualizer, compactMode])
 
-  // Wait for content to contain the saved offset; pre-hydration clamping would consume the one restore.
-  const totalSize = virtualizer.getTotalSize()
-  const restoreArmedAtRef = useRef<number | null>(null)
-  useEffect(() => {
-    if (!scrollTopRef || hasRestoredScrollRef.current) {
-      return
-    }
-    if (restoreArmedAtRef.current === null) {
-      restoreArmedAtRef.current = Date.now()
-    } else if (Date.now() - restoreArmedAtRef.current > DEFERRED_SCROLL_RESTORE_WINDOW_MS) {
-      // Abandon offsets the shrunken list cannot hold before later growth can yank the viewport.
-      hasRestoredScrollRef.current = true
-      scrollTopRef.current = 0
-      return
-    }
-    const scrollContainer = scrollContainerRef.current
-    if (!scrollContainer) {
-      return
-    }
-    // Use max scroll offset, not content height, or a taller viewport clamps to zero and consumes the restore.
-    const maxScrollTop = Math.max(0, totalSize - scrollContainer.clientHeight)
-    if (scrollTopRef.current > maxScrollTop) {
-      return
-    }
-    scrollContainer.scrollTop = scrollTopRef.current
-    hasRestoredScrollRef.current = true
-  }, [scrollTopRef, totalSize])
+  const handleScroll = useActivityThreadScroll({
+    virtualizer,
+    scrollContainerRef,
+    scrollTopRef,
+    keyboardTarget,
+    selectedItemIndex
+  })
 
   const scrollOffset = virtualizer.scrollOffset ?? 0
   const activeStickyHeaderIndex =

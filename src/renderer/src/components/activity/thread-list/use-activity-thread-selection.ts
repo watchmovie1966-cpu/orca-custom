@@ -14,16 +14,19 @@ export function useActivityThreadSelection({
   virtualItems,
   scrollContainerRef,
   enableSessionNavigation,
+  navigationScope,
   selectedPaneKey,
   onSelectThread
 }: {
   virtualItems: readonly ActivityVirtualItemDescriptor[]
   scrollContainerRef: React.RefObject<HTMLDivElement | null>
   enableSessionNavigation: boolean
+  navigationScope: string
   selectedPaneKey: string | null
   onSelectThread: (thread: AgentPaneThread) => void
 }): {
   selectedPaneKey: string | null
+  keyboardTarget: string | null
   selectThread: (thread: AgentPaneThread) => void
   selectedKeys: ReadonlySet<string>
   handleSelectThread: (thread: AgentPaneThread, event: ActivityThreadClickEvent) => void
@@ -50,6 +53,7 @@ export function useActivityThreadSelection({
   )
   const navigation = useActivityThreadNavigation({
     enabled: enableSessionNavigation,
+    scope: navigationScope,
     virtualItems,
     selectedPaneKey,
     onSelectThread: openThread
@@ -85,6 +89,7 @@ export function useActivityThreadSelection({
   )
 
   return {
+    keyboardTarget: navigation.keyboardTarget,
     selectedPaneKey: navigation.selectedPaneKey,
     selectThread: navigation.selectThread,
     selectedKeys: selection.selectedKeys,

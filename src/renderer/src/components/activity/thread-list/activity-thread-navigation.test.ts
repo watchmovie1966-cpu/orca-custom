@@ -1,10 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import {
+  continueActivityThreadNavigation,
   findActivityThreadNavigationIndex,
   type ActivityThreadNavigationCursor
 } from './activity-thread-navigation'
 
 describe('activity thread navigation cursor', () => {
+  it('crosses a moving list once even when each opened session jumps to the front', () => {
+    let keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+    let cursor: ActivityThreadNavigationCursor = { paneKey: 'a', previousKeys: keys }
+    for (const expected of ['b', 'c', 'd', 'e', 'f', 'g']) {
+      const next = continueActivityThreadNavigation(keys, cursor, 'next')
+      expect(next?.paneKey).toBe(expected)
+      cursor = next!
+      keys = [expected, ...keys.filter((key) => key !== expected)]
+    }
+    expect(continueActivityThreadNavigation(keys, cursor, 'next')).toBeNull()
+    expect(continueActivityThreadNavigation(keys, cursor, 'previous')?.paneKey).toBe('f')
+  })
+
+  it('reaches the only remaining session once after its neighbor finishes', () => {
+    const next = continueActivityThreadNavigation(
+      ['a'],
+      { paneKey: 'b', previousKeys: ['a', 'b'] },
+      'next'
+    )
+    expect(next?.paneKey).toBe('a')
+    expect(continueActivityThreadNavigation(['a'], next!, 'next')).toBeNull()
+  })
   it('visits every row beyond one viewport and stops at the end without wrapping', () => {
     const keys = Array.from({ length: 80 }, (_, index) => `session-${index}`)
     let cursor: ActivityThreadNavigationCursor = { paneKey: null, previousKeys: [] }

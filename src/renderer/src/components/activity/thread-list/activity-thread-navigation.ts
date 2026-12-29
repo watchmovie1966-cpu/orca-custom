@@ -5,6 +5,26 @@ export type ActivityThreadNavigationCursor = {
   previousKeys: readonly string[]
 }
 
+// A newly opened session can move to the top before the next keypress.
+export function continueActivityThreadNavigation(
+  paneKeys: readonly string[],
+  cursor: ActivityThreadNavigationCursor,
+  direction: ActivityThreadNavigationDirection
+): ActivityThreadNavigationCursor | null {
+  const previous = new Set(cursor.previousKeys)
+  const order = paneKeys.some((key) => !previous.has(key)) ? paneKeys : cursor.previousKeys
+  const visible = new Set(paneKeys)
+  const keys = order === paneKeys ? paneKeys : order.filter((key) => visible.has(key))
+  const index = findActivityThreadNavigationIndex(keys, cursor, direction)
+  if (index !== null) {
+    return { paneKey: keys[index], previousKeys: keys }
+  }
+  if (keys.length === 1 && keys[0] !== cursor.paneKey) {
+    return { paneKey: keys[0], previousKeys: keys }
+  }
+  return null
+}
+
 export function findActivityThreadNavigationIndex(
   paneKeys: readonly string[],
   cursor: ActivityThreadNavigationCursor,

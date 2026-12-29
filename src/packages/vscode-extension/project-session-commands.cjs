@@ -1,4 +1,5 @@
 function createProjectSessionCommands(workbench, openWorkbench) {
+  const navigationCommands = new Set(['orca.previousProjectSession', 'orca.nextProjectSession'])
   let location = 'projects'
   const pending = new Map()
   const flushing = new Map()
@@ -52,6 +53,14 @@ function createProjectSessionCommands(workbench, openWorkbench) {
     }
     focused(surface)
     const commands = pending.get(surface) ?? []
+    const duplicateNavigation =
+      navigationCommands.has(command) &&
+      commands.at(-1) === command &&
+      !surface.projectSessionCommandsReady
+    if (duplicateNavigation) {
+      await flush(surface)
+      return
+    }
     if (command === 'orca.toggleProjectSessions' && commands.at(-1) === command) {
       commands.pop()
     } else {
