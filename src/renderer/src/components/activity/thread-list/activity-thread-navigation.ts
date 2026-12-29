@@ -5,6 +5,30 @@ export type ActivityThreadNavigationCursor = {
   previousKeys: readonly string[]
 }
 
+// Preserve the previous neighbors only while the selected row is filtered out.
+export function rebaseActivityThreadNavigation(
+  cursor: ActivityThreadNavigationCursor,
+  before: ReadonlyMap<string, string>,
+  after: ReadonlyMap<string, string>
+): ActivityThreadNavigationCursor {
+  if (cursor.paneKey === null || !after.has(cursor.paneKey)) {
+    return cursor
+  }
+  if (before.size === after.size) {
+    let unchanged = true
+    for (const [key, status] of after) {
+      if (before.get(key) !== status) {
+        unchanged = false
+        break
+      }
+    }
+    if (unchanged) {
+      return cursor
+    }
+  }
+  return { paneKey: cursor.paneKey, previousKeys: Array.from(after.keys()) }
+}
+
 // A newly opened session can move to the top before the next keypress.
 export function continueActivityThreadNavigation(
   paneKeys: readonly string[],
@@ -12,7 +36,12 @@ export function continueActivityThreadNavigation(
   direction: ActivityThreadNavigationDirection
 ): ActivityThreadNavigationCursor | null {
   const previous = new Set(cursor.previousKeys)
-  const order = paneKeys.some((key) => !previous.has(key)) ? paneKeys : cursor.previousKeys
+  const order =
+    !cursor.paneKey ||
+    !paneKeys.includes(cursor.paneKey) ||
+    paneKeys.some((key) => !previous.has(key))
+      ? paneKeys
+      : cursor.previousKeys
   const visible = new Set(paneKeys)
   const keys = order === paneKeys ? paneKeys : order.filter((key) => visible.has(key))
   const index = findActivityThreadNavigationIndex(keys, cursor, direction)

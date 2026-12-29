@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { ActivityVirtualItemDescriptor } from './activity-thread-virtual-items'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
+import { activityThreadStatusId } from '../threads/activity-thread-presentation'
 import { useProjectSessionStatus } from '../../sidebar/session-status/project-session-status-context'
 import {
   continueActivityThreadNavigation,
+  rebaseActivityThreadNavigation,
   type ActivityThreadNavigationCursor,
   type ActivityThreadNavigationDirection
 } from './activity-thread-navigation'
@@ -49,6 +51,7 @@ export function useActivityThreadNavigation({
   const navigationScope = JSON.stringify([scope, projectSessionStatus?.filter])
   const cursor = useRef<ActivityThreadNavigationCursor | null>(null)
   const cursorScope = useRef(navigationScope)
+  const lastStatuses = useRef<ReadonlyMap<string, string>>(new Map())
   const [selection, setSelection] = useState<{ paneKey: string; keyboard: boolean } | null>(null)
   const selectThread = useCallback(
     (thread: AgentPaneThread): void => {
@@ -61,10 +64,21 @@ export function useActivityThreadNavigation({
     },
     [enabled, projectSessionStatus, onSelectThread, navigationScope, paneKeys]
   )
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled || !projectSessionStatus) {
       return
     }
+    const statuses = new Map(
+      threads.map((thread) => [thread.paneKey, activityThreadStatusId(thread)])
+    )
+    if (cursor.current) {
+      cursor.current = rebaseActivityThreadNavigation(
+        cursor.current,
+        lastStatuses.current,
+        statuses
+      )
+    }
+    lastStatuses.current = statuses
     const navigate: Navigate = (direction) => {
       if (activeModal !== 'none') {
         return

@@ -2,10 +2,34 @@ import { describe, expect, it } from 'vitest'
 import {
   continueActivityThreadNavigation,
   findActivityThreadNavigationIndex,
+  rebaseActivityThreadNavigation,
   type ActivityThreadNavigationCursor
 } from './activity-thread-navigation'
 
 describe('activity thread navigation cursor', () => {
+  it('moves relative to the displayed row after a status change, even if the same keys remain', () => {
+    const before = new Map([
+      ['a', 'working'],
+      ['b', 'working'],
+      ['c', 'working'],
+      ['d', 'done']
+    ])
+    const after = new Map([
+      ['a', 'working'],
+      ['c', 'working'],
+      ['b', 'done'],
+      ['d', 'done']
+    ])
+    const cursor = { paneKey: 'b', previousKeys: [...before.keys()] }
+    const moved = rebaseActivityThreadNavigation(cursor, before, after)
+    expect(continueActivityThreadNavigation([...after.keys()], moved, 'next')?.paneKey).toBe('d')
+    expect(continueActivityThreadNavigation([...after.keys()], moved, 'previous')?.paneKey).toBe(
+      'c'
+    )
+    const neighbor = rebaseActivityThreadNavigation({ ...cursor, paneKey: 'a' }, before, after)
+    expect(continueActivityThreadNavigation([...after.keys()], neighbor, 'next')?.paneKey).toBe('c')
+  })
+
   it('crosses a moving list once even when each opened session jumps to the front', () => {
     let keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
     let cursor: ActivityThreadNavigationCursor = { paneKey: 'a', previousKeys: keys }
@@ -13,7 +37,13 @@ describe('activity thread navigation cursor', () => {
       const next = continueActivityThreadNavigation(keys, cursor, 'next')
       expect(next?.paneKey).toBe(expected)
       cursor = next!
+      const before = new Map(keys.map((key) => [key, 'done']))
       keys = [expected, ...keys.filter((key) => key !== expected)]
+      cursor = rebaseActivityThreadNavigation(
+        cursor,
+        before,
+        new Map(keys.map((key) => [key, 'done']))
+      )
     }
     expect(continueActivityThreadNavigation(keys, cursor, 'next')).toBeNull()
     expect(continueActivityThreadNavigation(keys, cursor, 'previous')?.paneKey).toBe('f')
