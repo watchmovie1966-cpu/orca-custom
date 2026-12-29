@@ -1,6 +1,8 @@
-# Orca Workbench 0.8.20
+# Orca Workbench 0.8.21
 
 在 VS Code 侧边栏或编辑区的 Webview 中运行完整 Orca 工作区，连接现有的本机 Orca 1.4.312 后端。
+
+0.8.21 修复连续切换时跳回列表开头的问题：当前会话因筛选或状态变化离开列表后，沿原位置查找下一条仍可见的会话，后面没有条目时停住。快捷键遍历不限制会话数量。
 
 0.8.20 修复快捷键切换后上一会话仍保持选中的问题；鼠标打开、菜单打开和快捷键切换共用选中状态，保留 Ctrl / Cmd 和 Shift 的多选操作。延续 0.8.19 的通知身份修复，通知会打开当前安装版本自己的会话处理器。
 
@@ -13,7 +15,7 @@ Windows 的输入法可能占用 `Ctrl+Shift+0`。如果“切换到下一个会
 ## 安装与使用
 
 1. 使用 VS Code **1.151.0 或更新版本**，先启动本机 Orca。
-2. 从 [Open VSX](https://open-vsx.org/extension/aiself/orca-workbench) 安装 **Orca Workbench**（发布者 `aiself`，扩展 ID `aiself.orca-workbench`），或在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择相应的 `0.8.20` 安装包。
+2. 从 [Open VSX](https://open-vsx.org/extension/aiself/orca-workbench) 安装 **Orca Workbench**（发布者 `aiself`，扩展 ID `aiself.orca-workbench`），或在 VS Code 扩展页面的“…”菜单选择“从 VSIX 安装”，选择相应的 `0.8.21` 安装包。
 3. 打开一个可信的本地目录，运行命令 **Orca: 连接本机后端**。
 4. 左侧活动栏的 **Orca** 图标保留原有快捷入口；点击 **打开 Orca 工作区**，仍在中间编辑区打开完整工作区。底部聊天图标及 **Orca: 打开工作区** 也保持此行为。
 5. 辅助侧边栏新增独立的 **Orca** 图标，点击后直接在辅助侧边栏中显示界面，不替换中间编辑器。也可运行 **Orca: 在辅助侧边栏打开**。未配对时在此视图内连接，连接完成后仍留在辅助侧边栏。

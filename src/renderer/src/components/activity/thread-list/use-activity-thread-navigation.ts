@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { ActivityVirtualItemDescriptor } from './activity-thread-virtual-items'
 import type { AgentPaneThread } from '../threads/activity-thread-types'
+import {
+  findActivityThreadNavigationIndex,
+  type ActivityThreadNavigationCursor,
+  type ActivityThreadNavigationDirection
+} from './activity-thread-navigation'
 
-type Direction = 'previous' | 'next'
+type Direction = ActivityThreadNavigationDirection
 type Navigate = (direction: Direction) => void
 let navigateVisibleList: Navigate | null = null
 const pending: Direction[] = []
@@ -31,7 +36,15 @@ export function useActivityThreadNavigation({
   selectThread: (thread: AgentPaneThread) => void
 } {
   const activeModal = useAppStoreKey('activeModal')
-  const cursor = useRef(selectedPaneKey)
+  const threads = useMemo(
+    () => virtualItems.flatMap((item) => (item.type === 'thread' ? [item.thread] : [])),
+    [virtualItems]
+  )
+  const paneKeys = useMemo(() => threads.map((thread) => thread.paneKey), [threads])
+  const cursor = useRef<ActivityThreadNavigationCursor>({
+    paneKey: selectedPaneKey,
+    previousKeys: []
+  })
   const [navigationSelection, setNavigationSelection] = useState({
     sourcePaneKey: selectedPaneKey,
     paneKey: selectedPaneKey
@@ -44,38 +57,32 @@ export function useActivityThreadNavigation({
   }
   useEffect(() => {
     if (selectedPaneKey !== null) {
-      cursor.current = selectedPaneKey
+      if (cursor.current.paneKey !== selectedPaneKey) {
+        cursor.current = { paneKey: selectedPaneKey, previousKeys: [] }
+      }
     }
   }, [selectedPaneKey])
   const selectThread = useCallback(
     (thread: AgentPaneThread): void => {
       if (enabled) {
-        cursor.current = thread.paneKey
+        cursor.current = { paneKey: thread.paneKey, previousKeys: paneKeys }
         setNavigationSelection({ sourcePaneKey: selectedPaneKey, paneKey: thread.paneKey })
       }
       onSelectThread(thread)
     },
-    [enabled, onSelectThread, selectedPaneKey]
+    [enabled, onSelectThread, selectedPaneKey, paneKeys]
   )
   useEffect(() => {
     if (!enabled) {
       return
     }
-    const threads = virtualItems.flatMap((item) => (item.type === 'thread' ? [item.thread] : []))
     const navigate: Navigate = (direction) => {
       if (activeModal !== 'none' || !threads.length) {
         return
       }
-      const current = threads.findIndex((thread) => thread.paneKey === cursor.current)
-      const offset = direction === 'previous' ? -1 : 1
-      const index =
-        current === -1
-          ? direction === 'previous'
-            ? threads.length - 1
-            : 0
-          : Math.max(0, Math.min(threads.length - 1, current + offset))
-      const thread = threads[index]
-      if (thread && thread.paneKey !== cursor.current) {
+      const index = findActivityThreadNavigationIndex(paneKeys, cursor.current, direction)
+      const thread = index === null ? undefined : threads[index]
+      if (thread && thread.paneKey !== cursor.current.paneKey) {
         selectThread(thread)
       }
     }
@@ -88,6 +95,6 @@ export function useActivityThreadNavigation({
         navigateVisibleList = null
       }
     }
-  }, [enabled, virtualItems, selectThread, activeModal])
+  }, [enabled, threads, paneKeys, selectThread, activeModal])
   return { selectedPaneKey: enabled ? navigationSelection.paneKey : selectedPaneKey, selectThread }
 }
